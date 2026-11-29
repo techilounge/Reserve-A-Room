@@ -916,14 +916,19 @@ expand the UTC occupancy range in elapsed minutes. No reservation, confirmed res
 allocation, approval or conflict engine is written in this phase.
 
 Per-person invitation tokens are HMAC-derived from a random seed using a dedicated
-server secret; only the seed and token hash are stored. A non-consuming GET is followed
-by a same-origin Server Action, a fail-closed IP/reference rate limit and a service-only
+server secret; only the seed and token hash are stored. New links carry the private
+key in the browser fragment, outside the initial HTTP request. The landing page
+reads it in the browser and exchanges it only when the planner selects **Continue**.
+Previously issued query-string links remain supported. The same-origin Server Action
+uses a fail-closed IP/reference rate limit and a service-only
 transaction that checks the exact plan and grant and stores only a new session hash.
 The public plan reference is a separate random UUID, distinct from the internal plan ID.
 The per-plan HttpOnly, SameSite=Lax cookie is Secure in production. Every session read
 checks the session and grant versions, expiries and revocations plus the cycle state and
 deadline. Replacing or revoking one grant invalidates that grant's sessions only.
 Reopening requires an audited Super Admin reason; archiving is terminal in Phase 1.
+Invitations can be sent during Draft. An active link can be exchanged only when the
+cycle is Open and the current time falls within the planning window.
 
 Cycle date/time inputs and all deadline displays use the current `app_settings.timezone`.
 Saving rejects a form rendered for an older timezone, and the database checks the
@@ -940,7 +945,9 @@ idempotency key per delivery, and stops uncertain retries after 23 hours so an o
 can replace and resend. Existing provider idempotency is time-limited; payload changes
 between retries can cause a provider rejection, which is reported as a failed delivery.
 The planner route sends no-store/no-referrer headers and bypasses the service worker.
-Request-log/analytics query-string redaction must also be verified at deployment.
+Verify hosting and analytics redaction for legacy query-string links and credential
+exchange requests at deployment. The system-email logo loads from the public app
+origin, while invitation links use the destination for their deployment.
 
 ### ADR-31 · Staff lifecycle and Super Admin invariants
 

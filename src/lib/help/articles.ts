@@ -171,11 +171,11 @@ export const helpArticles: readonly HelpArticle[] = [
     id: "invite-a-ministry-planner", audience: "super_admin", topic: "setup",
     title: "Invite a ministry planner", summary: "Send a private planning link or replace an invitation that someone can’t use.",
     keywords: ["send invitation", "resend", "planner role", "invite link", "replace and resend", "primary secondary"],
-    before: "Create the planning cycle and add the ministry first. Verify that planner access is available before sending invitations.",
+    before: "Create the planning cycle and add the ministry first. You can send invitations early. Planners can use their links once you select Open cycle and the planning start time has passed.",
     steps: [
       { title: "Find the ministry", text: "Open Calendar Setup and find the correct cycle. Find the ministry under that cycle and expand Invite a planner." },
       { title: "Enter the planner’s contact details", text: "Enter their name and email, and select a Planner role. Double-check the email address before selecting Send invitation.", screenshot: "invite" },
-      { title: "Check the invitation status", text: "Look for the planner’s name under the ministry. If the active link must be replaced, choose Replace and resend. The planner will need the new link to sign in." },
+      { title: "Check the invitation status", text: "Look for the planner’s name under the ministry. If the email is waiting to send, refresh the page to check again. If planning is open and the planner still can’t use their invitation, choose Replace and resend and ask them to open the newest email." },
     ],
     result: "The planner receives a private link for that ministry’s plan when the email is delivered.",
     help: "Planner invitations are for ministry planning. To give someone staff access, invite them from Users & Roles.",

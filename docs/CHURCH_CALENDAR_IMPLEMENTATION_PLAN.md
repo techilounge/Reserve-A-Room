@@ -103,6 +103,18 @@ Guide design references include [W3C guidance on meaningful image alternatives](
 [W3C guidance on announcing result counts](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html),
 and the [GOV.UK service standard for simple tasks](https://www.gov.uk/service-manual/service-standard/point-4-make-the-service-simple-to-use).
 
+**Planner invitation follow-up — 2026-11-29:** A received invitation reached a page
+without the private key while its cycle was still in Draft. Calendar Setup now
+explains when a draft cycle’s invitations become usable and distinguishes queued
+delivery from sent email. New links carry the key in the browser fragment and
+retain the explicit **Continue** exchange. Older complete links still work, and
+incomplete links now give specific recovery steps. System email loads its logo
+from the public origin. Typecheck, lint, 258 unit tests, 217 database tests,
+and seven Chromium tests against an isolated production-mode build passed. No
+migration or policy change is required for this fix. For hosted QA,
+use an isolated synthetic invitation and verify the email-to-browser handoff with
+Preview access already established.
+
 ### Planner policy rollout
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`

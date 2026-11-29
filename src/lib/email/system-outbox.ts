@@ -15,7 +15,8 @@ import {
   type RecurringSeriesEmailData,
   type RecurringSeriesStaffEmailData,
 } from "@/emails/system-templates";
-import { getAppUrl } from "@/lib/app-url";
+import { getAppUrl, getPublicAppUrl } from "@/lib/app-url";
+import { plannerInvitationUrl } from "@/lib/calendar-planning/invitation-link";
 import { derivePlannerToken } from "@/lib/calendar-planning/token";
 import { formatPhone } from "@/lib/format";
 import {
@@ -143,6 +144,7 @@ async function send(supabase: Service, id: string, ctx: SystemEmailContext | nul
   const appUrl = getAppUrl().origin;
   const brand = {
     appUrl,
+    logoUrl: new URL("/branding/stonehill-logo-dark.png", getPublicAppUrl()).href,
     appName: ctx.settings.app_name,
     churchName: ctx.settings.church_name,
     contactEmail: ctx.settings.contact_email,
@@ -171,12 +173,10 @@ async function send(supabase: Service, id: string, ctx: SystemEmailContext | nul
       return { status: "failed", error: "Delivery is too old to retry safely. Replace and resend the invitation." };
     }
     const token = derivePlannerToken(details.grant_id, details.version, details.seed);
-    const url = new URL(`/calendar-plan/${details.plan_reference}`, appUrl);
-    url.searchParams.set("grant", details.grant_id);
-    url.searchParams.set("token", token);
     emailData = { ...brand, contactName: details.contact_name, ministryName: details.ministry_name,
       cycleName: details.cycle_name, opensAt: formatInstant(details.opens_at, ctx.settings.timezone),
-      deadline: formatInstant(details.deadline, ctx.settings.timezone), invitationUrl: url.toString() };
+      deadline: formatInstant(details.deadline, ctx.settings.timezone),
+      invitationUrl: plannerInvitationUrl(appUrl, details.plan_reference, details.grant_id, token) };
   } else if (ctx.event_type === "calendar_plan_reminder") {
     const {data,error}=await supabase.rpc("calendar_reminder_context", {p_email_id:id});
     if (error) throw error;

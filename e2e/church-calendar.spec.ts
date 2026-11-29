@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { plannerInvitationUrl } from "../src/lib/calendar-planning/invitation-link";
 import { LEGAL_DOCUMENT_VERSIONS } from "../src/lib/legal";
 import { TEST_ACCOUNTS } from "./support/accounts";
 import { signInAs } from "./support/helpers";
@@ -81,7 +82,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await create.getByLabel("Planning deadline (America/Chicago)").fill(new Date(now + 30 * 86400000).toISOString().slice(0, 16));
     await create.getByRole("button", { name: "Create draft cycle" }).click();
     const cycle = page.getByRole("article").filter({ has:page.getByRole("heading",{name:"Approval browser cycle",exact:true}) });
-    await cycle.getByRole("button", { name: "Open cycle" }).click();
+    await expect(cycle.getByText(/Planners can use them after you select/)).toBeVisible();
     await cycle.getByLabel("Participating ministry").selectOption({ index: 1 });
     await cycle.getByRole("button", { name: "Add ministry" }).click();
     await cycle.getByText("Invite a planner").click();
@@ -92,9 +93,23 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await expect(cycle.getByText("Approval Planner")).toBeVisible();
     const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=approval-planner%40example.org`)).json() as { plan: string; grant: string; token: string };
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }) })).ok).toBe(true);
-    await planner.goto(`/calendar-plan/${details.plan}?grant=${details.grant}&token=${details.token}`);
+    const invitationUrl = plannerInvitationUrl(new URL(page.url()).origin, details.plan, details.grant, details.token);
+    const incompleteUrl = invitationUrl.split("#")[0];
+    await planner.goto(incompleteUrl);
+    await expect(planner.getByRole("alert").filter({ hasText: "This invitation link is incomplete." })).toBeVisible();
+    await planner.goto(invitationUrl);
+    await expect(planner.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+    expect((await visitor.cookies()).some(cookie => cookie.name === "calendar_planner")).toBe(false);
+    await planner.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
+    await expect(planner.getByText(/Planning may not be open yet/)).toBeVisible();
+    expect((await visitor.cookies()).some(cookie => cookie.name === "calendar_planner")).toBe(false);
+    await cycle.getByRole("button", { name: "Open cycle" }).click();
+    await expect(cycle.getByText(/Status: open/)).toBeVisible();
+    await planner.goto(invitationUrl);
     await planner.getByRole("button", { name: "Continue" }).click();
     await expect(planner.locator('input[name="privacyVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.privacy);
+    await expect(planner).toHaveURL(new URL(`/calendar-plan/${details.plan}`, invitationUrl).href);
     await expect(planner.locator('input[name="termsVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.terms);
     for (const path of ["/privacy", "/terms"]) {
       const document = await planner.request.get(path);

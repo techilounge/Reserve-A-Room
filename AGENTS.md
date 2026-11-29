@@ -331,6 +331,16 @@ Verification completed for that fix before commit:
   The production-mode local build, typecheck, lint, 258 unit tests, and nine
   focused browser tests passed. Desktop light and mobile dark checks found no
   automated accessibility violations or horizontal overflow on the Help Center.
+- **Planner invitation follow-up — 2026-11-29:** Draft cycles can send invitations
+  but only open cycles within their planning window can grant access. Calendar Setup,
+  invitation emails, and the Help Center explain that boundary. New links keep the
+  private key in a browser fragment until the planner selects **Continue**. Legacy
+  complete links are supported and incomplete links show recovery steps. System email
+  uses the public origin for its logo. No migration or change to live cycle or policy
+  settings is needed for this fix. Typecheck, lint, 258 unit tests, 217 database tests,
+  and a production-mode build with seven focused Chromium tests passed. The next
+  release check is an isolated email-to-browser test on
+  the hosted review build, including request and analytics log redaction.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

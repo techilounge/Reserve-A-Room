@@ -16,6 +16,8 @@ Production: https://reservearoom.stonehillchurch.org
   indicators are optional. Calendar-created room holds appear with their event, not
   twice in the room layer. Super Admins manage cycles, invitations and resources at
   `/admin/church-calendar/setup`. The existing `/admin/calendar` is **Room Schedule**.
+  Invitations can be sent while a cycle is in Draft. Planners can open them once
+  the Super Admin selects **Open cycle** and the planning start time has passed.
   The **Conflict Center** shows 25 results at a time and keeps the current page when
   staff record a decision. The Church Calendar application is on the review branch.
 - The review-branch **Planning Dashboard** shows ministry progress and conflicts.

@@ -3,17 +3,18 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { PLANNER_BEARER_PATTERN } from "@/lib/calendar-planning/invitation-link";
 import { hashPlannerBearer } from "@/lib/calendar-planning/token";
 import { formatInstant, formatLongDate, type LocalDate } from "@/lib/datetime";
 import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
-import { acceptPlannerPolicies, openPlannerInvitation, signOutPlanner, submitPlannerPlan } from "./actions";
+import { acceptPlannerPolicies, signOutPlanner, submitPlannerPlan } from "./actions";
 import { EventForm, type PlannerCatalog, type PlannerEvent } from "./event-form";
+import { PlannerInvitationForm } from "./invitation-form";
 
 export const metadata: Metadata = { title: "Church calendar invitation", robots: { index: false, follow: false } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 type Context = { contact_name: string; ministry_name: string; cycle_name: string; start_date: LocalDate;
   end_date: LocalDate; deadline: string; instructions: string | null; timezone: string };
@@ -42,13 +43,16 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
   const { planId } = await params;
   const search = await searchParams;
   const validPlan = UUID.test(planId);
+  const invitationGrant = validPlan && typeof search.grant === "string" && UUID.test(search.grant) ? search.grant : null;
+  const legacyToken = typeof search.token === "string" && PLANNER_BEARER_PATTERN.test(search.token) ? search.token : undefined;
   let context: Context | null = null;
   let policy: Policy | null = null;
   let policyReady = false;
   let portal: Portal | null = null;
   let conflictEvents: Set<string> | null = null;
   const session = (await cookies()).get("calendar_planner")?.value;
-  if (validPlan && session && TOKEN.test(session) && !search.token) {
+  const hasSession = validPlan && session && PLANNER_BEARER_PATTERN.test(session);
+  if (hasSession && !invitationGrant && !search.token) {
     const { data } = await createSupabaseServiceClient().rpc("calendar_planner_session_context", {
       p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
     });
@@ -74,19 +78,12 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
       }
     }
   }
-  const invitation = validPlan && search.grant && UUID.test(search.grant) && search.token && TOKEN.test(search.token);
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 px-5 py-12">
       <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Stonehill · Church calendar</p>
-      {invitation ? <>
+      {invitationGrant ? <>
         <h1 className="text-3xl font-semibold">Open your planning invitation</h1>
-        <p>This private invitation is for you. Continue to verify the link and open your planning access.</p>
-        <form action={openPlannerInvitation}>
-          <input type="hidden" name="plan" value={planId} />
-          <input type="hidden" name="grant" value={search.grant} />
-          <input type="hidden" name="token" value={search.token} />
-          <Button type="submit">Continue</Button>
-        </form>
+        <PlannerInvitationForm plan={planId} grant={invitationGrant} legacyToken={legacyToken} />
       </> : context ? <>
         <h1 className="text-3xl font-semibold">{context.cycle_name}</h1>
         <p>Welcome, {context.contact_name}. Your access is for <strong>{context.ministry_name}</strong>.</p>
@@ -136,10 +133,11 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
         {search.error === "override" ? <p role="alert">To change the quantity for one date, first request that resource on the main event form. You can also remove the change for that date.</p> : null}
       </> : <>
         <h1 className="text-3xl font-semibold">{search.signedOut ? "You are signed out" : "Planning access unavailable"}</h1>
-        {!search.signedOut ? <p>This invitation may have expired, been replaced, or the planning cycle may be closed. Contact the church office for help.</p> : null}
-        {search.error === "unavailable" ? <p>Please wait and try again using your invitation link.</p> : null}
+        {!search.signedOut ? <p>{search.error === "unavailable"
+          ? "We couldn’t check your invitation right now. Wait a few minutes, then reopen it from your email."
+          : "Planning may not be open yet, or this invitation may have expired or been replaced. Ask the church office to check whether planning is open and send you a new link if needed."}</p> : null}
       </>}
-      {!invitation && validPlan && session && TOKEN.test(session) ? <form action={signOutPlanner}>
+      {!invitationGrant && hasSession ? <form action={signOutPlanner}>
         <input type="hidden" name="plan" value={planId} />
         <Button type="submit" variant="outline">Sign out</Button>
         {search.error === "signout" ? <p role="alert">We could not sign you out. Please try again.</p> : null}

@@ -155,6 +155,7 @@ export function buildSystemEmail(
             <Paragraph>Hi {planner.contactName},</Paragraph>
             <Paragraph>You’re invited to help plan the church calendar for {planner.ministryName}. The planning period is {planner.cycleName}.</Paragraph>
             <DetailsTable rows={[["Planning opens", planner.opensAt], ["Planning deadline", planner.deadline]]} />
+            <Paragraph>You can use this link once the church office opens planning and the start time has passed.</Paragraph>
             <Paragraph>Your invitation is personal. Please do not forward this email.</Paragraph>
             <PrimaryButton href={planner.invitationUrl}>Open your invitation</PrimaryButton>
           </EmailLayout>

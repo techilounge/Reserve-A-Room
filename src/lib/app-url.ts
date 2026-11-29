@@ -12,6 +12,11 @@ export function getAppUrl(env: Env = process.env): URL {
   if (env.VERCEL_ENV === "preview" && env.VERCEL_BRANCH_URL) {
     return new URL(`https://${env.VERCEL_BRANCH_URL}`);
   }
+  return getPublicAppUrl(env);
+}
+
+/** Public origin for assets that email clients fetch without a browser session. */
+export function getPublicAppUrl(env: Env = process.env): URL {
   if (env.NEXT_PUBLIC_APP_URL) {
     return new URL(env.NEXT_PUBLIC_APP_URL);
   }

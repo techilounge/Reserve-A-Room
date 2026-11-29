@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { hasPermission } from "@/lib/auth/guards";
 import { calendarInstantToLocal, calendarLocalToInstant } from "@/lib/calendar-planning/datetime";
 import { formatInstant } from "@/lib/datetime";
+import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 import { addMinistry, copyPriorPlan, invitePlanner, removeMinistry, revokePlanner, rotatePlanner, saveCycle, saveResource, transitionCycle } from "../actions";
@@ -15,6 +16,13 @@ export const metadata: Metadata = { title: "Calendar Setup" };
 const selectStyle = "min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 const field = "flex flex-col gap-1 text-sm font-medium";
 const card = "space-y-4 rounded-xl border bg-card p-4 sm:p-5";
+const invitationEmailStatus: Record<Database["public"]["Enums"]["email_status"], string> = {
+  queued: "Waiting to send. Refresh this page to check again.",
+  sending: "Sending. Refresh this page to check again.",
+  sent: "Sent",
+  failed: "Couldn’t send. Ask the site administrator to check email delivery before replacing the invitation.",
+  skipped: "Not sent. Check whether the invitation is still active.",
+};
 function CycleForm({ cycle, timezone }: { timezone: string; cycle?: {
   id: string; name: string; start_date: string; end_date: string; submission_opens_at: string;
   submission_deadline: string; instructions: string | null;
@@ -95,6 +103,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
             {cycle.status === "review" ? <form id={`finalize-${cycle.id}`} action={transitionCycle}><input type="hidden" name="id" value={cycle.id} /><input type="hidden" name="status" value="finalized" /><CalendarConfirmButton formId={`finalize-${cycle.id}`} label="Finalize" description="This cycle will remain closed for planning unless a Super Admin reopens it with a reason." /></form> : null}
             {cycle.status !== "archived" ? <form id={`archive-${cycle.id}`} action={transitionCycle}><input type="hidden" name="id" value={cycle.id} /><input type="hidden" name="status" value="archived" /><CalendarConfirmButton formId={`archive-${cycle.id}`} label="Archive" description="This closes the cycle and its planning access. Archived cycles cannot be reopened in this phase." /></form> : null}
           </div>
+          {cycle.status === "draft" ? <p className="text-sm text-muted-foreground">You can send invitations now. Planners can use them after you select <strong>Open cycle</strong> and the planning start time has passed.</p> : null}
           {cycle.status === "review" || cycle.status === "finalized" ? <form action={transitionCycle} className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <input type="hidden" name="id" value={cycle.id} /><input type="hidden" name="status" value="open" />
             <label className={`${field} flex-1`}>Reason for reopening<Input name="reason" minLength={3} maxLength={500} required /></label><Button type="submit" variant="outline">Reopen cycle</Button>
@@ -130,7 +139,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
                 const delivery = deliveriesResult.data.find((item) => item.grant_id === grant.id);
                 return <div key={grant.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                   <div><p className="font-medium">{grant.contact_name} · {grant.label}</p><p className="text-sm text-muted-foreground">{grant.contact_email} · {active ? "Active" : grant.revoked_at ? "Revoked" : "Expired"}</p>
-                    <p className="text-sm text-muted-foreground">Email: {delivery?.status ?? "unknown"}{delivery?.status === "failed" || delivery?.status === "skipped" ? " — Check email settings, then replace and resend." : ""}</p></div>
+                    <p className="text-sm text-muted-foreground">Email: {delivery ? invitationEmailStatus[delivery.status] : "Status unavailable"}</p></div>
                   {active ? <div className="flex flex-wrap gap-2">
                     {editable ? <form id={`rotate-${grant.id}`} action={rotatePlanner}><input type="hidden" name="id" value={grant.id} /><input type="hidden" name="version" value={grant.version} /><CalendarConfirmButton formId={`rotate-${grant.id}`} label="Replace and resend" description="The previous invitation and this planner's existing sessions will stop working." small /></form> : null}
                     <form id={`revoke-${grant.id}`} action={revokePlanner}><input type="hidden" name="id" value={grant.id} /><CalendarConfirmButton formId={`revoke-${grant.id}`} label="Revoke" description="This planner's invitation and sessions will stop working. Other planners are unaffected." small /></form>

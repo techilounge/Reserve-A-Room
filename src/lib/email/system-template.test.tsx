@@ -8,6 +8,8 @@ import {
   type RecurringSeriesEmailData,
   type RecurringSeriesStaffEmailData,
 } from "@/emails/system-templates";
+import { getAppUrl, getPublicAppUrl } from "@/lib/app-url";
+import { plannerInvitationUrl } from "@/lib/calendar-planning/invitation-link";
 
 const data: RecurringSeriesEmailData = {
   appUrl: "https://reservearoom.example.org",
@@ -38,18 +40,27 @@ describe("recurring-series summary email", () => {
 });
 
 describe("church calendar planner invitation", () => {
-  it("shows the ministry, opening and deadline in branded HTML and text", async () => {
+  it("uses the public logo and keeps the invitation key out of the preview request URL", async () => {
+    const env = { VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "preview.example.org", NEXT_PUBLIC_APP_URL: data.appUrl };
+    const appUrl = getAppUrl(env).origin;
+    const logoUrl = new URL("/branding/stonehill-logo-dark.png", getPublicAppUrl(env)).href;
+    const token = "A".repeat(43);
+    const invitationUrl = plannerInvitationUrl(appUrl, "plan", "grant", token);
     const built = buildSystemEmail("calendar_planner_invited", {
-      appUrl: data.appUrl, appName: data.appName, churchName: data.churchName,
+      appUrl, logoUrl, appName: data.appName, churchName: data.churchName,
       contactEmail: data.contactEmail, contactPhone: data.contactPhone,
       contactName: "Ada <Planner>", ministryName: "Music Ministry", cycleName: "2027 Planning",
       opensAt: "Oct 30, 2026, 9:00 AM", deadline: "Dec 1, 2026, 5:00 PM",
-      invitationUrl: "https://reservearoom.example.org/calendar-plan/test?token=example",
+      invitationUrl,
     });
     const [html, text] = await Promise.all([render(built.element), render(built.element, { plainText: true })]);
     expect(html).toContain("Ada &lt;Planner&gt;");
     expect(html).toContain("Music Ministry");
+    expect(html).toContain(logoUrl);
+    expect(html).toContain(`https://preview.example.org/calendar-plan/plan?grant=grant#key=${token}`);
+    expect(text).toContain(invitationUrl);
     expect(text).toContain("Planning opens");
+    expect(text).toContain("the church office opens planning");
     expect(text).toContain("Dec 1, 2026, 5:00 PM");
     expect(text).toContain("do not forward");
   });
