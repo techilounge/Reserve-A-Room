@@ -47,6 +47,13 @@ republication supersedes it with a higher sequence. Existing currently public ap
 are seeded when the migration runs; earlier unknown public history is not reconstructed.
 No hosted migration, production rollout or WordPress integration is implied.
 
+The public agenda uses URL-based month navigation and paginated results. The
+subscription dialog copies a stable configured feed URL, with selection of the
+URL field as a fallback when clipboard access is unavailable. Google Calendar’s
+**From URL** screen and the one-time file download have separate actions. A
+sign-in-protected Preview can serve the file to a signed-in visitor, while
+external calendar clients need anonymous access to the subscription URL.
+
 ## Church Calendar planning dashboard and automation (Phase 8 review branch)
 
 The staff planning dashboard aggregates active ministry progress and existing conflict

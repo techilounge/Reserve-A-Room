@@ -296,6 +296,16 @@ Verification completed for that fix before commit:
   the remaining runtime verifications. The approved planner version still needs
   live activation after the matching legal pages are deployed using the procedure
   in `docs/CHURCH_CALENDAR_IMPLEMENTATION_PLAN.md#planner-policy-rollout`.
+- **Public calendar experience follow-up — 2026-11-29:** The user requested a
+  review of the public `/calendar` flow and direct access to the subscription URL.
+  The calendar review branch adds a responsive month agenda,
+  consistent event details, and a subscription dialog with clipboard feedback,
+  a Google Calendar shortcut, and a separate one-time download. The feed contracts
+  and database are unaffected. The next release verification for subscriptions
+  is a Google Calendar update and cancellation check with a public synthetic feed.
+  Typecheck, lint, the isolated production-mode build, 258 unit tests, 217 database
+  tests and all 123 Chromium tests passed. The owner requested a Vercel Preview
+  from `codex/church-calendar-phase1` for this follow-up.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

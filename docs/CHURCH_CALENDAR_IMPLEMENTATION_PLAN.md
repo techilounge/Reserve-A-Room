@@ -69,6 +69,20 @@ the published documents before showing or processing the acknowledgment. The Con
 Center requests 25 ordered results plus one look-ahead row from the existing staff
 RPC and returns to the same page after a decision. No schema change is required.
 
+**Public calendar experience follow-up — 2026-11-29:** The public month agenda
+has clearer month controls, date and location summaries, and distinct empty and
+retry states. Event details share the agenda’s timezone-aware date formatting.
+**Add to my calendar** copies the stable subscription URL with a selectable
+fallback, links to Google Calendar’s **From URL** screen, and distinguishes the
+one-time file download. The rollout check still needs an anonymous synthetic feed
+to verify Google Calendar refresh and cancellation behavior. No migration is
+needed for this UI change. Local verification includes the clipboard success and
+fallback paths, `.ics` download, keyboard focus return, and the approved-to-cancelled
+event journey. Desktop light and mobile dark dialog scans found no axe violations
+or horizontal overflow. Typecheck, lint, the isolated production-mode build, 258
+unit tests, 217 database tests, and all 123 Playwright tests passed. Use the
+`codex/church-calendar-phase1` Vercel Preview for hosted UI review.
+
 ### Planner policy rollout
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`

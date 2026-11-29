@@ -5,6 +5,58 @@ import { LEGAL_DOCUMENT_VERSIONS } from "../src/lib/legal";
 import { TEST_ACCOUNTS } from "./support/accounts";
 import { signInAs } from "./support/helpers";
 
+test("visitors can browse an empty month and copy a calendar subscription URL", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/calendar?date=2035-11-01");
+  await expect(page.getByRole("heading", { name: "November 2035" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No public events this month" })).toBeVisible();
+  await page.getByRole("link", { name: "Browse next month" }).click();
+  await expect(page.getByRole("heading", { name: "December 2035" })).toBeVisible();
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(page.getByRole("heading", { name: "November 2035" })).toBeVisible();
+
+  const trigger = page.getByRole("button", { name: "Add to my calendar" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add to my calendar" });
+  const feedUrl = new URL("/api/calendar/public.ics", page.url()).href;
+  await expect(dialog.getByLabel("Subscription URL")).toHaveValue(feedUrl);
+  await dialog.getByRole("button", { name: "Copy link" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Link copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(feedUrl);
+  await expect(dialog.getByRole("link", { name: /Open Google Calendar/ })).toHaveAttribute("href", /settings\/addbyurl$/);
+  const downloadPromise = page.waitForEvent("download");
+  await dialog.getByRole("link", { name: "Download .ics" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("stonehill-church-calendar.ics");
+  expect(await download.failure()).toBeNull();
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const accessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("the subscription dialog selects the URL if clipboard access is denied", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Clipboard.prototype, "writeText", {
+      value: () => Promise.reject(new DOMException("Clipboard blocked", "NotAllowedError")),
+    });
+  });
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Add to my calendar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add to my calendar" });
+  await dialog.getByRole("button", { name: "Copy link" }).click();
+  const urlField = dialog.getByLabel("Subscription URL");
+  await expect(dialog.getByRole("status")).toContainText("selected URL");
+  await expect(urlField).toBeFocused();
+  expect(await urlField.evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!)))
+    .toBe(new URL("/api/calendar/public.ics", page.url()).href);
+});
+
 test("staff can approve, revise and cancel calendar commitments", async ({ browser }) => {
   test.setTimeout(120_000);
   const staff = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -130,10 +182,14 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     const publicPage=await anonymous.newPage();
     await publicPage.goto(`/calendar?date=${day(publicEventDay)}`);
     await expect(publicPage.getByRole("link",{name:"Roomless browser event"})).toBeVisible();
+    await expect(publicPage.getByRole("link", { name: "Roomless browser event" })).toContainText("2:00 PM – 3:00 PM");
+    await expect(publicPage.getByRole("link", { name: "Roomless browser event" })).toContainText("Online");
     await publicPage.getByRole("link",{name:"Roomless browser event"}).click();
     await expect(publicPage.getByRole("heading",{name:"Roomless browser event"})).toBeVisible();
     await expect(publicPage.getByText("A public event description.")).toBeVisible();
     await expect(publicPage.getByText("Location: Online")).toBeVisible();
+    await publicPage.getByRole("link", { name: "Back to Church Calendar" }).click();
+    await expect(publicPage.getByRole("link", { name: "Roomless browser event" })).toBeVisible();
     const roomlessApproved=page.getByRole("listitem").filter({hasText:"Roomless browser event"}).first();
     await roomlessApproved.getByRole("button",{name:"Cancel event"}).click();
     await page.getByRole("alertdialog").getByLabel("Cancellation reason").fill("Public event cancelled");

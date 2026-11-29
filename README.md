@@ -23,8 +23,10 @@ Production: https://reservearoom.stonehillchurch.org
   Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
   by a planner. These review-branch changes are not deployed.
 - The review-branch public Church Calendar at `/calendar` lists approved public
-  occurrences. It offers a subscription feed at `/api/calendar/public.ics` and a
-  paginated JSON feed at `/api/calendar/public.json`. Feed date bounds use `from`
+  occurrences by month with links to event details. **Add to my calendar** opens
+  a dialog with a copy button for the subscription URL, a shortcut to Google Calendar’s
+  **From URL** screen, a one-time `.ics` download, and the JSON feed. The endpoints are
+  `/api/calendar/public.ics` and `/api/calendar/public.json`. Feed date bounds use `from`
   and `to` in `YYYY-MM-DD`; JSON also accepts `limit` and `offset`. Subscription
   feeds contain minimal cancellation notices for previously public events; normal
   calendar pages remove withdrawn events immediately.
