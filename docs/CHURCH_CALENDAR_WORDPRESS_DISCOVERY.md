@@ -1,6 +1,7 @@
 # Phase 10: WordPress calendar discovery
 
-Status: **discovery in progress; provider and staging contract not verified**.
+Status: **local single-occurrence contract verified; hosted authentication and
+site-specific behavior remain unverified**.
 Observed on 2026-11-09 using read-only public pages and WordPress REST metadata.
 No website content was created, edited, imported, deleted, or synchronized.
 
@@ -9,21 +10,21 @@ provider-neutral publishing layer. Reserve-A-Room remains authoritative; the exi
 JSON and ICS feeds must remain independent of every external publisher. A future site
 may instead consume the JSON feed directly, without synchronization.
 
-The owner confirmed that no staging site currently exists and that HostGator hosts
-the WordPress site. The account's staging features and isolation remain unverified. A separate
-local test installation could exercise generic adapter behavior, but does not by itself
-verify the church site's installed plugin versions, configuration, hooks or permissions.
-
-Ask the host or site maintainer for an isolated staging copy with a separate database
-and URL, access restricted to the testing team, real outgoing mail and external
-integrations disabled or redirected, and scheduled jobs disabled or isolated. Use
-disposable test events only and do not promote staging changes to production.
+The owner confirmed that the current HostGator plan has insufficient storage for
+staging. For Phase 10, use an isolated local WordPress installation with a fresh
+database and disposable events. Match the confirmed core/plugin versions and calendar
+settings. Keep the site private and leave real outgoing mail, external integrations,
+and scheduled jobs disabled. Local results cover the matched plugin setup. Actual
+HostGator REST authentication, server configuration, and site-specific hooks remain
+separate verification items before any live publishing.
 WordPress recommends these safeguards in its [staging guide](https://make.wordpress.org/hosting/handbook/reliability/staging/).
 Setting `WP_ENVIRONMENT_TYPE` to `staging` identifies the environment to WordPress;
 it does not independently guarantee that every plugin or integration is isolated.
-HostGator documents a [WordPress plugin Staging tab](https://www.hostgator.com/help/article/wordpress-hostgator-plugin)
-and, for applicable cPanel plans, [Softaculous cloning](https://www.hostgator.com/help/article/how-to-clone-an-installation-with-softaculous).
-Availability for this account is not yet confirmed.
+The owner reported WordPress `7.1.5`, The Events Calendar `6.18.5`, and an upgrade
+to Events Calendar Pro `7.8.5`. The supplied Pro archive's plugin header confirms
+`7.8.5`. The owner's Settings → General screenshot shows the site's fixed `UTC−5`
+offset. A second screenshot confirms **Use the site-wide time zone everywhere** is
+selected and **Show time zone** is unchecked. Match these settings locally.
 
 ## Observed website surfaces
 
@@ -79,10 +80,11 @@ Availability for this account is not yet confirmed.
 On the same date, the archive displayed the November 11 recurring Prayer Meeting as
 8:00–9:00 PM, while its event API returned 7:00–8:00 PM in `America/Chicago` and
 01:00–02:00 UTC the following day. The REST index exposed a blank named timezone
-and fixed `gmt_offset` of `-5`; this is a possible explanation, not a confirmed
-diagnosis. An administrator should compare the actual WordPress and calendar-plugin
-timezone settings and the intended event time before changing anything. Do not
-silently adopt a fixed offset for future sync, especially across DST.
+and fixed `gmt_offset` of `-5`, since confirmed in Settings → General. In November,
+7:00 PM `America/Chicago` (`UTC−6`) is 8:00 PM at `UTC−5`. That explains the observed
+one-hour difference under the confirmed site-wide timezone mode. The intended local
+time for the existing event is still unconfirmed. Test dates on both sides of a
+daylight saving transition and preserve the canonical event timezone and instant.
 
 ## Owner/staging discovery checklist
 
@@ -90,16 +92,16 @@ silently adopt a fixed offset for future sync, especially across DST.
    included, inspect **Pages → Events → Edit with Elementor → Event Calendar widget →
    Content/Events** and record its selected source without saving changes. That widget
    is not the initial integration target.
-2. In **Plugins → Installed Plugins**, record exact active versions of The Events
-   Calendar, Events Calendar Pro, Filter Bar, Essential Addons, and any security/API
-   plugins that affect authentication. Asset versions above are only hints.
-3. In **Settings → General** and The Events Calendar settings, inspect the configured
-   timezone and event time-display mode. Confirm the intended Prayer Meeting time and
-   investigate the displayed/API mismatch; make changes only with separate authorization.
-4. Provide the URL of an **isolated staging site** or identify who can provision one.
-   Confirm its database, host and credentials are separate, outbound mail/webhooks are
-   disabled, and staging contains disposable, non-sensitive events only. Do not
-   assume a clone is isolated, and do not use production events as test fixtures.
+2. Core and both calendar plugin versions are confirmed by the owner. For hosted
+   verification, check any active add-ons, security/API plugins, and site-specific hooks
+   that affect `/events/` or authentication. Asset versions above are historical hints.
+3. The site-wide timezone mode is confirmed under **Tribe Events → Settings →
+   Display → Date & Time**. The separate **Events** menu near **Calendars** opens
+   the `sc-event` listing. Confirm the intended Prayer Meeting time before proposing
+   a production settings change.
+4. Provision a private local test site with the exact core and calendar plugin versions,
+   a fresh database, and separate test credentials. Use synthetic events and disable
+   outbound mail, webhooks, and scheduled jobs. Record the local isolation checks.
 5. In staging, identify an approved least-privilege API account and verify the
    supported authentication method and capabilities. Never paste passwords, tokens,
    application passwords, meeting links or personal data in chat or repository files.
@@ -117,11 +119,60 @@ silently adopt a fixed offset for future sync, especially across DST.
    unauthorized. Representative calendar-client checks, real email-provider delivery,
    realistic-scale conflict profiling, and hosted-runtime validation remain release gates.
 
+## Local provider evidence
+
+- Ran WordPress Playground CLI without a listening server, on a fresh SQLite database,
+  with WordPress `7.1.5`, The Events Calendar `6.18.5`, Events Calendar Pro `7.8.5`,
+  and the confirmed site-wide `UTC−5` settings. The harness disabled WP-Cron, blocked
+  external WordPress HTTP, suppressed mail, and used synthetic events only. The Pro
+  installer stayed on the local machine and outside tracked files.
+- In-process REST dispatch to `/tribe/events/v1/events` returned `401` for an
+  anonymous create and `201` for a local WordPress Author creating an event.
+  A separate loopback-only HTTP run checked real Basic Authorization headers with
+  a disposable Author and WordPress-generated application password. `/wp/v2/users/me`
+  returned `200` with the correct ID using that password and `401` with either an
+  invalid password or no credentials. The Author also created, updated and withdrew
+  local events over HTTP. HostGator HTTPS authentication and site-specific permission
+  changes remain unverified.
+- Synthetic 7:00 PM `America/Chicago` events preserved their wall-clock time in
+  the API. The January fixture stored 01:00 UTC the following day and rendered as
+  8:00 PM with the site's fixed offset. The July fixture stored 00:00 UTC the
+  following day and rendered as 7:00 PM. Moving the January event to July kept
+  its event ID and matched the July dates in a fresh PHP request.
+- Repeating a create with an identical slug returned `201` and created a second
+  event with a suffixed slug. A supplied slug alone does not make create idempotent.
+  A timeout with an unknown write outcome needs reconciliation or review before any
+  retry. An update to `draft` returned `200`, left the record in WordPress, and
+  blocked anonymous detail retrieval with `403` in the local test.
+- The standard event create route declared no recurrence fields. The matched local
+  installation advertised no named series or recurrence route under the inspected
+  calendar/core namespaces. Two dates of a synthetic schedule were written as separate
+  events over HTTP. Moving and then drafting one preserved its ID, removed it from the
+  public event list, and left the sibling publicly listed at its original time.
+- The one-day Chicago fixture spanning the spring DST change (`2027-03-14`) retained
+  `all_day=true` and the local range `00:00:00`–`23:59:59`. The UTC range was
+  `2027-03-14 06:00:00`–`2027-03-15 04:59:59`. Translate an exclusive local end date
+  to the previous local day at `23:59:59` for this provider. Add multi-day and fall-DST
+  coverage when implementing the mapper.
+- The authenticated collection returned both synthetic events for a bounded date
+  window. Using only the original create payload, exact slug, author, title, dates
+  and timezone identified one event and recovered the correct ID. A missing marker
+  matched zero. This verifies **positive** recovery for a published event. A missing,
+  ambiguous, incomplete or unverified result leaves the job uncertain. It does not
+  authorize another create. The worker must handle pagination and verify its ownership
+  and payload checks before storing a recovered ID.
+
+The dry-run mapping can use one remote record per approved logical occurrence and
+report withdrawal as a change to draft. Native series management and a distinct
+provider cancellation status remain unverified. Keep the WordPress representation
+inside the adapter and leave the canonical series, cancellation semantics and feed
+sequence under Reserve-A-Room's control.
+
 ## Provider-neutral implementation contract
 
-This is the owner-approved design direction, not a claim that the provider's write
-API or staging environment has been verified. Do not add provider-specific schema or
-live dispatch before the discovery gate above is satisfied.
+This is the owner-approved design direction. The local provider evidence above
+supports the single-occurrence dry-run mapper. Hosted provider behavior is a
+separate gate for any future network dispatch.
 
 - **Boundary:** public approved occurrence state flows from Reserve-A-Room into a
   provider-neutral publishing layer, then an adapter. The first adapter targets

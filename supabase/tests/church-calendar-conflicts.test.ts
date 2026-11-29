@@ -68,6 +68,13 @@ it("preserves pre-remediation decisions as untrusted legacy history during upgra
 afterAll(async () => { await db.close(); });
 
 describe("Church Calendar conflicts", () => {
+  it("restricts the publication worker to service role and its status to active staff", async () => {
+    await expect(asRole(db, "anon", tx => tx.query("select public.admin_calendar_sync_status()"))).rejects.toMatchObject({ code: "42501" });
+    await expect(asRole(db, "authenticated", tx => tx.query("select public.admin_calendar_sync_status()"))).rejects.toMatchObject({ code: "RAR09" });
+    await expect(asRole(db, "authenticated", tx => tx.query("select public.stage_calendar_sync_jobs(1)"), superAdmin)).rejects.toMatchObject({ code: "42501" });
+    await expect(asRole(db, "service_role", tx => tx.query("select * from private.calendar_sync_audit"))).rejects.toMatchObject({ code: "42501" });
+  });
+
   it("exposes only approved public immutable occurrences and removes cancelled dates", async () => {
     const rollback=new Error("rollback public calendar fixture");
     await expect(db.transaction(async tx => {
@@ -100,9 +107,22 @@ describe("Church Calendar conflicts", () => {
         await tx.exec("reset role");
         return result;
       };
+      type PreviewClaim = { id: string; lease: string; operation: string; occurrence: { uid: string } | null; occurrence_id: string; sequence: number };
+      const worker = async <T,>(statement: string, params: unknown[] = []) => {
+        await tx.exec("set local role service_role");
+        const result = (await tx.query<{ v: T }>(statement, params)).rows[0].v;
+        await tx.exec("reset role");
+        return result;
+      };
+      const stage = (limit: number) => worker<number>("select public.stage_calendar_sync_jobs($1) v", [limit]);
+      const claim = () => worker<PreviewClaim[]>("select public.claim_calendar_sync_jobs(20) v");
+      const finish = (job: PreviewClaim, result = "previewed") => worker<string>(
+        "select public.finish_calendar_sync_preview($1,$2,$3,$4) v", [job.id, job.lease, result, result === "previewed" ? "a".repeat(64) : null],
+      );
       expect((await read()).events).toHaveLength(0); // live drafts
       await tx.query("select public.calendar_submit_plan($1,$2,'',false)",[refs[2],sessions[2]]);
       expect((await read()).events).toHaveLength(0); // submitted proposals
+      expect(await stage(20)).toBe(0);
       await tx.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:"authenticated",sub:admin})]);
       let commitment=(await tx.query<{id:string}>("select public.calendar_approve_event($1,1,'','','') id",[events[3]])).rows[0].id;
       const internalCommitment=(await tx.query<{id:string}>("select public.calendar_approve_event($1,1,'','','') id",[internal])).rows[0].id;
@@ -115,6 +135,29 @@ describe("Church Calendar conflicts", () => {
       expect(page1.events[0]).toMatchObject({title:"Public event",description:"Public description"});
       expect(page1.events[0].uid).not.toBe(page2.events[0].uid);
       expect(JSON.stringify([page1,page2])).not.toMatch(/PRIVATE|private@example|private\.example|requester_notes|occupancy|resource/i);
+      expect((await tx.query("select 1 from private.calendar_sync_jobs")).rows).toHaveLength(0); // separate from approval
+      expect(await stage(2)).toBe(2);
+      expect(await stage(2)).toBe(1);
+      expect(await stage(2)).toBe(0);
+      const previews = await claim();
+      expect(previews).toHaveLength(3);
+      expect(previews.every(job => job.operation === "publish")).toBe(true);
+      expect(JSON.stringify(previews)).not.toMatch(/PRIVATE|private@example|private\.example|requester_notes|occupancy|resource/i);
+      const earlier = previews.find(job => job.occurrence?.uid === page1.events[0].uid)!;
+      const recoverable = previews.find(job => job.occurrence?.uid === page2.events[0].uid)!;
+      expect(await claim()).toEqual([]);
+      expect(await finish({ ...earlier, lease: crypto.randomUUID() })).toBe("lease_lost");
+      expect(await finish(recoverable, "transient")).toBe("queued");
+      expect(await claim()).toEqual([]); // retry waits for backoff
+      await tx.query("update private.calendar_sync_jobs set available_at=now() where id=$1", [recoverable.id]);
+      const [retry] = await claim();
+      expect(retry.id).toBe(recoverable.id);
+      expect(retry.lease).not.toBe(recoverable.lease);
+      await tx.query("update private.calendar_sync_jobs set lease_until=now()-interval '1 second' where id=$1", [retry.id]);
+      const [recovered] = await claim();
+      expect(recovered.id).toBe(recoverable.id);
+      expect(await finish(retry)).toBe("lease_lost");
+      expect(await finish(recovered, "transient")).toBe("failed");
       const occ=(await tx.query<{id:string;logical_occurrence_id:string}>("select id,logical_occurrence_id from public.calendar_submission_occurrences where submission_id=(select submission_id from public.calendar_event_commitments where id=$1) order by start_at limit 1",[commitment])).rows[0];
       await tx.exec("set local role anon");
       const detail=(await tx.query<{v:{uid:string}}>("select public.calendar_public_occurrence($1,$2) v",[events[3],occ.logical_occurrence_id])).rows[0].v;
@@ -140,6 +183,21 @@ describe("Church Calendar conflicts", () => {
       expect(removed.status).toBe("cancelled");
       expect(removed.sequence).toBeGreaterThan(page3.events[0].sequence);
       expect(JSON.stringify(removed)).not.toMatch(/Public event|description|location|PRIVATE|private\.example/i);
+      expect(await finish(earlier)).toBe("superseded"); // even before producer sees replacement
+      expect(await stage(20)).toBe(3);
+      const replacementJobs = await claim();
+      expect(replacementJobs).toHaveLength(3);
+      const withdrawal = replacementJobs.find(job => job.operation === "withdraw")!;
+      expect(withdrawal).toMatchObject({ occurrence: null, sequence: removed.sequence });
+      expect(await finish(withdrawal)).toBe("previewed");
+      expect((await tx.query("select 1 from private.calendar_external_sync where external_ref is not null")).rows).toHaveLength(0);
+      const audit = (await tx.query<{status:string}>("select status from private.calendar_sync_audit where job_id=$1 order by id", [recoverable.id])).rows;
+      expect(audit.map(row => row.status)).toEqual(["queued", "leased", "queued", "leased", "leased", "failed"]);
+      await tx.exec("set local role authenticated");
+      const status = (await tx.query<{v:{counts:Record<string,number>;recent:unknown[]}}>("select public.admin_calendar_sync_status() v")).rows[0].v;
+      await tx.exec("reset role");
+      expect(status.counts).toMatchObject({ failed:1, previewed:1, superseded:2 });
+      expect(JSON.stringify(status)).not.toMatch(/Public description|lease_token|preview_fingerprint|private\.example/);
       const revisedOcc=(await tx.query<{id:string}>("select id from public.calendar_submission_occurrences where submission_id=(select submission_id from public.calendar_event_commitments where id=$1) and logical_occurrence_id=$2",[commitment,occ.logical_occurrence_id])).rows[0].id;
       await tx.query("select public.calendar_cancel_event_occurrence($1,$2,$3,'Date cancelled')",[events[3],commitment,revisedOcc]);
       await flush();

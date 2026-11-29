@@ -1,5 +1,32 @@
 # Reserve-A-Room — Architecture & Decisions
 
+## Church Calendar publication preview (Phase 10 review branch)
+
+`20261129100000_calendar_sync_dry_run.sql` adds private destination, occurrence
+checkpoint, job and transition-audit tables. The producer reads the latest
+committed public publication history and advances each destination/occurrence
+checkpoint atomically with its unique job. It runs separately from approval,
+and the public calendar and feeds continue to use their existing read models.
+Bounded claims use `FOR UPDATE SKIP LOCKED`, expire after two minutes, and allow
+three attempts. A newer publication history revision supersedes stale work even
+before the producer has staged that revision. Both claims and results are checked
+against that history. Audit entries record lifecycle status and classified errors.
+
+The provider-neutral `CalendarPublisher` prepares requests in memory. The Events
+Calendar adapter maps one approved logical occurrence to one event, converts
+exclusive all-day end dates to inclusive local ends, and holds ambiguous fall-back
+clock times for review. It uses an opaque per-destination marker for a create and
+an existing provider ID for an update or withdrawal. A future recovery worker
+may bind a remote ID only after a complete search positively identifies a unique
+matching record. The preview worker stores a fingerprint and never logs the
+payload. There is no WordPress transport, schedule, credential or destination URL.
+
+Active staff can read the bounded status screen at
+`/admin/church-calendar/publication`. A Super Admin can run a batch. The action
+rechecks that permission before invoking the service-role-only worker RPCs. The
+database separately checks staff status for reads. The migration is for local
+verification and review; hosted authentication and live deployment are separate.
+
 ## Public Church Calendar (Phase 9 review branch)
 
 The anonymous `/calendar` agenda and stable event-detail URLs use a dedicated,

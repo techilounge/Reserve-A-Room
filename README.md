@@ -75,6 +75,12 @@ npm run dev                  # http://localhost:3000
 
 ## Development commands
 
+On the Church Calendar review branch, **Church Calendar → Publication preview**
+shows dry-run jobs and their results. After applying the local migrations, a
+Super Admin can select **Run preview batch** to prepare an approved occurrence
+batch for the website adapter. The worker stores only preview status and a payload
+fingerprint. This preview requires no WordPress credentials or external service.
+
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the dev server |

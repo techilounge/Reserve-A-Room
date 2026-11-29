@@ -237,10 +237,9 @@ Verification completed for that fix before commit:
   calendar with an unverified source. Their November results differ, and a recurring
   event's displayed time differs from its API time. The public REST index advertises
   event routes, but write/authentication behavior and an isolated staging
-  site remain unverified. A staging URL and isolation details are needed before
-  implementing a provider-specific foundation. Do not put existing public
-  meeting-access details in fixtures or logs. Next: obtain staging details; use the
-  discovery checklist, then resume the authorized dry-run-only foundation.
+  environment remain unverified. Follow the discovery checklist and verify isolation
+  and provider behavior before building the dry-run foundation. Do not put existing
+  public meeting-access details in fixtures or logs.
 - Owner selected `/events/` as the current target and requires a provider-neutral
   `CalendarPublisher` boundary: Reserve-A-Room is authoritative, The Events Calendar
   is one replaceable adapter, and the public JSON/ICS feeds never depend on external
@@ -248,9 +247,26 @@ Verification completed for that fix before commit:
   identity/outbox model, safety invariants and test matrix. The staging URL, isolation,
   provider authentication and mutation/idempotency behavior remain unverified; complete
   the discovery gate before provider-specific schema, mapping or network dispatch.
-- The owner confirmed HostGator hosts WordPress and no staging site currently exists.
-  Verify the account's staging options and arrange a separately isolated environment;
-  a generic local installation cannot establish actual site/plugin behavior by itself.
+- The owner confirmed the HostGator plan lacks staging space. On 2026-11-28 the
+  owner reported WordPress `7.1.5`, The Events Calendar `6.18.5`, Events Calendar
+  Pro (since upgraded to `7.8.5`), and supplied screenshots confirming fixed
+  WordPress `UTC−5` and site-wide timezone display. The owner supplied the Pro
+  archive, and its plugin header confirms `7.8.5`. A private WordPress Playground
+  run with these versions reproduced winter/summer display behavior and verified
+  single-event create, update, draft withdrawal, and duplicate on repeated create.
+  A loopback HTTP run verified application passwords, spring-DST all-day storage,
+  independent occurrence changes, and positive reconciliation by matching slug,
+  author and payload. Hosted authentication remains separate and production writes
+  remain outside Phase 10.
+- Phase 10 adds `20261129100000_calendar_sync_dry_run.sql` and the staff
+  publication preview. The separate producer, leased jobs, bounded retries and
+  transition audit operate on public history. Super Admins can run a batch. The
+  adapter uses the verified occurrence contract, blocks ambiguous fall-back times,
+  and prepares requests without a transport or WordPress credentials.
+- Verification on the Phase 10 code: typecheck, lint, 258 unit tests, 217 database
+  tests, production-mode build and all 121 Playwright tests passed. Native PostgreSQL
+  read-committed public room approval and competing sync claims passed. Phase 10
+  is ready for owner/reviewer approval on the calendar review branch.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

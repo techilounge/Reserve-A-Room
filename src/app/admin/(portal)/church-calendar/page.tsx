@@ -104,7 +104,10 @@ export default async function ChurchCalendarPage({ searchParams }: PageProps<"/a
   const filterOptions = (items:Option[]) => items.map(item => <option key={item.id} value={item.id}>{item.name}</option>);
   return <div className="space-y-6">
     <PageHeader title="Church Calendar" description="View approved events, proposals and room reservations in the church time zone." />
-    {canManage ? <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/setup">Manage calendar setup</Link></Button> : null}
+    <div className="flex flex-wrap gap-2">
+      {canManage ? <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/setup">Manage calendar setup</Link></Button> : null}
+      <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/publication">Publication preview</Link></Button>
+    </div>
     <div className="flex flex-wrap items-center gap-2"><Button asChild variant="outline" size="icon"><Link href={href({date:shifted(-1)})} aria-label="Previous period"><ChevronLeft aria-hidden /></Link></Button>
       <Button asChild variant="outline" size="sm"><Link href={href({date:today})}>Today</Link></Button>
       <Button asChild variant="outline" size="icon"><Link href={href({date:shifted(1)})} aria-label="Next period"><ChevronRight aria-hidden /></Link></Button>

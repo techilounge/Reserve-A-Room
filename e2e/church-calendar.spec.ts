@@ -102,6 +102,14 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     expect(publicJson.version).toBe(1);
     expect(published.description).toBe("A public event description.");
     expect(JSON.stringify(publicJson)).not.toMatch(/PRIVATE INTERNAL|private\.example|requester_notes|resources|planner/i);
+    const preview = await staff.newPage();
+    await preview.goto("/admin/church-calendar");
+    await preview.getByRole("link", { name: "Publication preview" }).click();
+    await expect(preview.getByRole("heading", { name: "Calendar publication preview" })).toBeVisible();
+    await preview.getByRole("button", { name: "Run preview batch" }).click();
+    await expect(preview.getByText("Publish occurrence · Previewed")).toBeVisible();
+    await expect(preview.getByText("PRIVATE INTERNAL EVENT DETAILS")).toHaveCount(0);
+    expect((await anonymous.request.get(`${origin}/admin/church-calendar/publication`, { maxRedirects: 0 })).status()).toBe(307);
     expect((await anonymous.request.get(feedUrl,{headers:{"if-none-match":etag}})).status()).toBe(304);
     const ics=await anonymous.request.get(`${origin}/api/calendar/public.ics?from=${day(publicEventDay)}&to=${day(publicEventDay)}`);
     expect(ics.status()).toBe(200);
@@ -130,6 +138,9 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     expect(tombstone.status).toBe("cancelled");
     expect(Object.keys(tombstone).sort()).toEqual(["last_modified","sequence","status","uid"]);
     expect(JSON.stringify(afterJson)).not.toMatch(/Roomless browser event|A public event description|private\.example/);
+    await preview.getByRole("button", { name: "Run preview batch" }).click();
+    await expect(preview.getByText("Withdraw occurrence · Previewed")).toBeVisible();
+    await preview.close();
     const updatedIcs=await anonymous.request.get(`${origin}/api/calendar/public.ics?from=${day(publicEventDay)}&to=${day(publicEventDay)}`,{headers:{"if-none-match":icsEtag}});
     expect(updatedIcs.status()).toBe(200);
     const cancelledIcs=(await updatedIcs.text()).replace(/\r\n /g,"");

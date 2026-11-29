@@ -1,6 +1,6 @@
 # Church Calendar — Phase 0 architecture and implementation plan
 
-**Current checkpoint — Phase 10 discovery:** Phase 9 is **approved** at
+**Current checkpoint — Phase 10 dry-run foundation:** Phase 9 is **approved** at
 `70470867d9b6560839457a5fe34bde93e2e2fdde`. Accepted exact-SHA results: typecheck,
 lint, 250 unit tests, 216 database tests, production build, 121/121 Playwright tests
 without skips, and nine real PostgreSQL public-approval races; Vercel succeeded.
@@ -11,16 +11,33 @@ Phase 11, migrations/import/reconciliation, production deployment or merge.
 Representative calendar-client checks, real provider email, conflict-engine profiling
 and hosted runtime verification remain release gates.
 
-**Phase 10 discovery in progress:** public inspection found an Events Calendar archive
+**Phase 10 discovery findings:** public inspection found an Events Calendar archive
 and a separate Elementor calendar widget with an unknown configured source, differing
 visible results and an event-time discrepancy. Public event routes are advertised, but
 authenticated staging capabilities and safe create/update/cancel semantics are not
 yet verified. See [WordPress discovery and staging checklist](CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md).
 The owner selected `/events/` and requires a provider-neutral publisher interface with
 The Events Calendar as the first replaceable adapter; Reserve-A-Room and its JSON/ICS
-feeds remain authoritative and independent. Obtain isolated staging details and verify
-provider-specific behavior before implementing the foundation; no live writes or
-hosted migrations are authorized.
+feeds remain authoritative and independent. The owner confirmed HostGator lacks space
+for staging and supplied WordPress `7.1.5`, The Events Calendar `6.18.5`, Events
+Calendar Pro (since upgraded to `7.8.5`), and fixed WordPress timezone `UTC−5`.
+The screenshot confirms site-wide timezone display. The provided Pro archive's
+plugin header confirms `7.8.5`. Local tests verified matching versions, timezone
+behavior, HTTP application-password authentication, a spring-DST all-day event,
+independent occurrence updates and withdrawal, and positive recovery after an
+uncertain create. Repeating a create with the same slug still creates a duplicate.
+See [local results](CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md#local-provider-evidence).
+Hosted authentication remains a separate gate.
+
+**Phase 10 implementation:** `20261129100000_calendar_sync_dry_run.sql` adds a
+private, dry-run destination, per-occurrence checkpoints, bounded leased jobs and
+the transition audit. The provider-neutral mapper prepares requests for The Events
+Calendar from the public occurrence projection. Staff can inspect results and a
+Super Admin can start a manual batch at `/admin/church-calendar/publication`.
+External transport remains out of scope for the review branch.
+Local verification passed typecheck, lint, 258 unit tests, 217 database tests,
+the production-mode build, 121/121 Playwright tests, and the native PostgreSQL
+public room approval and competing sync-claim checks at read committed.
 
 **Phase 9 review follow-up:** the reviewer technically approved `9b3989ceb78567acaa7dfbb3a127acb0a49b040d`;
 the owner approved minimal cancellation notices, including public-to-internal
@@ -444,4 +461,4 @@ These are recommendations and phase-specific decisions, not newly approved polic
 11. **Website sources:** `/events/` is the selected initial target. Verify plugin/API permissions and staging behavior before implementation; whether other website calendars share its source remains unknown.
 12. **Security workstream sequencing:** review its independent branch and preview/migration requirements before adopting it as a deployed calendar dependency; no production deploy is implied by this proposal.
 
-**Next action:** obtain isolated staging details, complete the [discovery checklist](CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md), then implement the provider-neutral staging/dry-run foundation targeting `/events/`. Push only the review branch and stop for review; do not start Phase 11, merge to `main`, deploy production, apply hosted migrations, publish unapproved legal language, or enable live WordPress synchronization without separate authorization.
+**Next action:** review the tested Phase 10 dry-run foundation on `codex/church-calendar-phase1` and obtain owner/reviewer approval. The [discovery checklist](CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md) records the hosted-runtime gates to resolve before any future production work.

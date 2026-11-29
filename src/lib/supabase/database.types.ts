@@ -2566,6 +2566,10 @@ export type Database = {
         Args: { p_from: string; p_to: string; p_room_id?: string; p_include_cancelled?: boolean };
         Returns: { id: string; reference_code: string; status: Database["public"]["Enums"]["reservation_status"]; room_id: string; room_name: string; start_at: string; end_at: string; requester_first_name: string; requester_last_name: string; ministry_name: string; purpose: string }[];
       };
+      admin_calendar_sync_status: {
+        Args: never;
+        Returns: Json;
+      };
       admin_dashboard: {
         Args: never;
         Returns: { pending_count: number; approved_today_count: number; upcoming_count: number; week_count: number }[];
@@ -2818,6 +2822,10 @@ export type Database = {
         Args: { p_id: string; p_message?: string };
         Returns: Database["public"]["Enums"]["reservation_status"];
       };
+      claim_calendar_sync_jobs: {
+        Args: { p_limit?: number };
+        Returns: Json;
+      };
       claim_emails: {
         Args: { p_limit?: number; p_reservation_id?: string };
         Returns: string[];
@@ -2877,6 +2885,10 @@ export type Database = {
       exchange_calendar_planner_session: {
         Args: { p_plan_id: string; p_grant_id: string; p_token_hash: string; p_session_hash: string };
         Returns: boolean;
+      };
+      finish_calendar_sync_preview: {
+        Args: { p_id: string; p_lease: string; p_outcome: string; p_fingerprint?: string };
+        Returns: string;
       };
       get_admin_settings: {
         Args: never;
@@ -2965,6 +2977,10 @@ export type Database = {
       set_user_role: {
         Args: { p_user_id: string; p_role: Database["public"]["Enums"]["app_role"] };
         Returns: undefined;
+      };
+      stage_calendar_sync_jobs: {
+        Args: { p_limit?: number };
+        Returns: number;
       };
       system_email_context: {
         Args: { p_email_id: string };

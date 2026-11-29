@@ -383,6 +383,7 @@ describe("function privileges (catalog-wide allowlist)", () => {
       "public.add_calendar_ministry",
       "public.admin_audit_log",
       "public.admin_calendar",
+      "public.admin_calendar_sync_status",
       "public.admin_dashboard",
       "public.admin_end_reservation_series",
       "public.admin_export_reservations",
