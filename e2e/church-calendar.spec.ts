@@ -367,7 +367,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   const row = cycle.locator("div").filter({ hasText: "Alice Example" }).filter({ has: page.getByRole("button", { name: "Replace and resend" }) }).last();
   await row.getByRole("button", { name: "Replace and resend" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Replace and resend" }).click();
-  await expect(page.getByRole("status")).toContainText("replacement invitation was queued");
+  await expect(page.getByRole("status")).toContainText("The new invitation is waiting to be sent.");
   await planner.reload();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   await planner.goto(invitationUrl);
@@ -397,7 +397,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
         form.appendChild(input);
       });
       await editor.getByRole("button", { name: "Save event" }).click();
-      await expect(editor.getByRole("alert")).toHaveText("Weekday and yearly schedules always repeat at an interval of 1.");
+      await expect(editor.getByRole("alert")).toHaveText("Choose every weekday or every year for this schedule.");
       await editor.locator('[data-tampered="true"]').evaluate(input => input.remove());
     }
     for (const frequency of ["daily", "weekly", "monthly_day", "monthly_nth_weekday"]) {
@@ -606,7 +606,7 @@ test("cycle times use the configured timezone for saving and display", async ({ 
     const page = await context.newPage();
     await page.goto("/admin/church-calendar/setup");
     const create = page.getByRole("region", { name: "Create a planning cycle" });
-    await expect(create.getByText(/configured church timezone: America\/New_York/)).toBeVisible();
+    await expect(create.getByText(/Use the church’s time zone \(America\/New_York\)/)).toBeVisible();
     await create.getByLabel("Cycle name").fill("Timezone review cycle");
     await create.getByLabel("Calendar start").fill("2027-01-01");
     await create.getByLabel("Calendar end").fill("2027-12-31");
