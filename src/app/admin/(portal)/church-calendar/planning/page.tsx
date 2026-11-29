@@ -23,18 +23,21 @@ export default async function PlanningDashboard({searchParams}:{searchParams:Pro
   ]);
   const cycles=(result.data ?? []) as unknown as Cycle[];
   const timezone=catalog.ok ? catalog.catalog.settings.timeZone : "America/Chicago";
+  const reminderCount = /^\d+$/.test(params.reminders ?? "") ? Number(params.reminders) : null;
   return <div className="space-y-6">
     <PageHeader title="Planning Dashboard" description="Track ministry plans and current calendar conflicts." />
-    {params.reminders === "error" ? <p role="alert">Could not queue reminders. Try again later.</p> : /^\d+$/.test(params.reminders ?? "") ? <p role="status">{params.reminders} due reminder(s) queued for delivery.</p> : null}
+    {params.reminders === "error" ? <p role="alert">We couldn’t start sending reminders. Please try again later.</p> : reminderCount !== null ? (
+      <p role="status">{reminderCount === 0 ? "No new reminders are due." : `${reminderCount} reminder${reminderCount === 1 ? " is" : "s are"} waiting to be sent.`}</p>
+    ) : null}
     <nav aria-label="Planning actions" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
       <Link className="underline" href="/admin/calendar-submissions">Review submissions</Link>
       <Link className="underline" href="/admin/calendar-conflicts">View conflicts</Link>
       <Link className="underline" href="/admin/church-calendar">Open Church Calendar</Link>
       {canManage ? <Link className="underline" href="/admin/church-calendar/setup">Manage planning cycles</Link> : null}
     </nav>
-    {canManage ? <form action={queueDueReminders}><Button type="submit" variant="outline">Queue due reminders</Button>
-      <p className="mt-1 text-sm text-muted-foreground">Only currently due reminders are queued; repeated runs do not duplicate them.</p></form> : null}
-    {result.error ? <p role="alert">Planning progress is unavailable. Check the database migration and try again.</p> : null}
+    {canManage ? <form action={queueDueReminders}><Button type="submit" variant="outline">Send reminders that are due</Button>
+      <p className="mt-1 text-sm text-muted-foreground">Reminders already scheduled won’t be added again.</p></form> : null}
+    {result.error ? <p role="alert">We couldn’t load planning progress. Try again in a few minutes, or contact the site administrator if the problem continues.</p> : null}
     {!result.error && !cycles.length ? <p>No planning cycles yet.</p> : null}
     {cycles.map(cycle => <section key={cycle.id} aria-labelledby={`cycle-${cycle.id}`} className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
       <div><h2 id={`cycle-${cycle.id}`} className="text-xl font-semibold">{cycle.name}</h2><p className="text-sm text-muted-foreground">{cycle.status.replaceAll("_"," ")} · Deadline {formatInstant(cycle.submission_deadline,timezone)} ({timezone})</p></div>

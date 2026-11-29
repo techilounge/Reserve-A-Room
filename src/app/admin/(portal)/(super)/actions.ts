@@ -193,7 +193,7 @@ export async function inviteUserAction(input: unknown): Promise<SuperActionResul
     console.error("[super-admin] invitation email failed", delivered.error);
     return {
       ok: false,
-      message: `The administrator account was created, but its email couldn't be sent. Ask ${email} to use Forgot password after email delivery is configured.`,
+      message: "The administrator account was created. We couldn’t send the invitation email. Try Resend invite from Users & Roles, or contact the site administrator for help.",
     };
   }
   return { ok: true, message: `Branded invitation sent to ${email} through Resend.` };

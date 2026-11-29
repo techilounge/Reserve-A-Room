@@ -38,7 +38,7 @@ export default async function SubmittedOccurrences({ params, searchParams }: {
   const href = (number: number) => `/admin/calendar-submissions/occurrences/${submissionId}?page=${number}`;
   return <div className="space-y-5">
     <Link className="underline" href="/admin/calendar-submissions">Back to submitted plans</Link>
-    <PageHeader title="Submitted Calendar Dates" description={PHASE6_APPROVAL_UI_ENABLED ? "Review each date and its requested rooms and resources." : "These are immutable planning requests, not confirmed room or resource allocations."} />
+    <PageHeader title="Submitted Calendar Dates" description={PHASE6_APPROVAL_UI_ENABLED ? "Review each date and its requested rooms and resources." : "See the dates, rooms, and resources the ministry requested. Bookings are confirmed after approval."} />
     {query.updated ? <p role="status">This date was cancelled and its future commitments were released.</p> : null}
     {query.error ? <p role="alert">This date could not be cancelled. Refresh the page and check that it is still in the future.</p> : null}
     {error ? <p role="alert">These submitted dates are unavailable.</p> : null}
@@ -47,7 +47,7 @@ export default async function SubmittedOccurrences({ params, searchParams }: {
       <h2 className="font-semibold">{displayRange(occurrence)} ({occurrence.timezone})</h2>
       <p>Rooms requested: {occurrence.rooms.map(room => room.name).join(", ") || "None"}</p>
       <p>Resources requested: {occurrence.resources.map(resource => `${resource.name} (${resource.quantity})${resource.notes ? `: ${resource.notes}` : ""}`).join(", ") || "None"}</p>
-      <p className="text-sm text-muted-foreground">Setup and cleanup occupancy: {formatInstant(occurrence.occupancy_start, occurrence.timezone)} to {formatInstant(occurrence.occupancy_end, occurrence.timezone)} ({occurrence.timezone})</p>
+      <p className="text-sm text-muted-foreground">Time needed, including setup and cleanup: {formatInstant(occurrence.occupancy_start, occurrence.timezone)} to {formatInstant(occurrence.occupancy_end, occurrence.timezone)} ({occurrence.timezone})</p>
       {PHASE6_APPROVAL_UI_ENABLED && occurrence.commitment_id ? occurrence.cancelled ? <p>Cancelled</p> :
         occurrence.can_cancel ? <CalendarOccurrenceCancellationControl eventId={occurrence.event_id} commitmentId={occurrence.commitment_id} occurrenceId={occurrence.id} submissionId={submissionId} /> : <p>Past or in progress</p> : null}
     </li>)}</ol>

@@ -83,6 +83,12 @@ or horizontal overflow. Typecheck, lint, the isolated production-mode build, 258
 unit tests, 217 database tests, and all 123 Playwright tests passed. Use the
 `codex/church-calendar-phase1` Vercel Preview for hosted UI review.
 
+**Plain-language follow-up — 2026-11-29:** Public calendar copy explains how to
+add a calendar by link and download a one-time copy. The developer feed is documented
+in `README.md`. The app audit also replaced infrastructure and processing terms in sign-in,
+security checks, booking notices, staff calendar tools, planner screens, and emails with
+user actions and plain status messages. See the writing guidance in `AGENTS.md`.
+
 ### Planner policy rollout
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`

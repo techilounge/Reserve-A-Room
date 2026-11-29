@@ -106,7 +106,7 @@ export default async function ChurchCalendarPage({ searchParams }: PageProps<"/a
     <PageHeader title="Church Calendar" description="View approved events, proposals and room reservations in the church time zone." />
     <div className="flex flex-wrap gap-2">
       {canManage ? <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/setup">Manage calendar setup</Link></Button> : null}
-      <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/publication">Publication preview</Link></Button>
+      <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/publication">Website calendar check</Link></Button>
     </div>
     <div className="flex flex-wrap items-center gap-2"><Button asChild variant="outline" size="icon"><Link href={href({date:shifted(-1)})} aria-label="Previous period"><ChevronLeft aria-hidden /></Link></Button>
       <Button asChild variant="outline" size="sm"><Link href={href({date:today})}>Today</Link></Button>
@@ -127,7 +127,7 @@ export default async function ChurchCalendarPage({ searchParams }: PageProps<"/a
           <label className="text-sm">Visibility<select name="visibility" defaultValue={visibility} className={selectClass}><option value="">Public and internal</option><option value="public">Public</option><option value="internal">Internal</option></select></label>
           <label className="text-sm">Conflict status<select name="conflict_status" defaultValue={conflictFilter} className={selectClass}><option value="">All entries</option><option value="with">With conflicts or warnings</option><option value="without">Without conflicts or warnings</option></select></label>
         </div><Button type="submit" size="sm">Apply filters</Button></form></details>
-    {hasError ? <p role="alert">Church Calendar data is unavailable. Check the database migration and try again.</p> : tooMany ? <p role="alert">This period has more than 5,000 entries. Choose a shorter period or narrower filters.</p> : null}
+    {hasError ? <p role="alert">We couldn’t load the Church Calendar. Try again in a few minutes, or contact the site administrator if the problem continues.</p> : tooMany ? <p role="alert">There are too many entries to show at once. Choose a shorter date range or use filters to show fewer entries.</p> : null}
     {view === "year" && !hasError && !tooMany ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{Array.from({length:12},(_,i) => {
       const month=`${anchor.slice(0,4)}-${String(i+1).padStart(2,"0")}-01` as LocalDate;
       const monthDays=datesBetween(month,addDaysToLocalDate(addMonthsToLocalDate(month,1),-1));

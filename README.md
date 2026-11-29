@@ -24,8 +24,8 @@ Production: https://reservearoom.stonehillchurch.org
   by a planner. These review-branch changes are not deployed.
 - The review-branch public Church Calendar at `/calendar` lists approved public
   occurrences by month with links to event details. **Add to my calendar** opens
-  a dialog with a copy button for the subscription URL, a shortcut to Google Calendar’s
-  **From URL** screen, a one-time `.ics` download, and the JSON feed. The endpoints are
+  a dialog with **Copy calendar link**, a shortcut to Google Calendar’s subscription
+  screen, and a one-time calendar download. The endpoints are
   `/api/calendar/public.ics` and `/api/calendar/public.json`. Feed date bounds use `from`
   and `to` in `YYYY-MM-DD`; JSON also accepts `limit` and `offset`. Subscription
   feeds contain minimal cancellation notices for previously public events; normal
@@ -78,9 +78,9 @@ npm run dev                  # http://localhost:3000
 
 ## Development commands
 
-On the Church Calendar review branch, **Church Calendar → Publication preview**
+On the Church Calendar review branch, **Church Calendar → Website calendar check**
 shows dry-run jobs and their results. After applying the local migrations, a
-Super Admin can select **Run preview batch** to prepare an approved occurrence
+Super Admin can select **Check event dates** to prepare an approved occurrence
 batch for the website adapter. The worker stores only preview status and a payload
 fingerprint. This preview requires no WordPress credentials or external service.
 
@@ -545,7 +545,7 @@ relevant dashboard.
 | Guest submission fails with a server error in logs mentioning `GUEST_LINK_SECRET` or `RATE_LIMIT_SECRET` | Set both secrets in Vercel and redeploy. |
 | Emails show "Not delivered: … domain is not verified" | `RESEND_FROM_EMAIL` must use the verified domain `reservearoom.stonehillchurch.org`. Fix it, redeploy, then press **Send again** on the reservation. |
 | Emails show "Not delivered: Email delivery is not configured" | `RESEND_API_KEY` or `RESEND_FROM_EMAIL` is missing in production. |
-| Emails show "Not sent: email delivery isn't configured" | Expected in local development and in previews without a Resend key. |
+| Emails show "This email wasn’t sent" | Expected in local development and in previews without a Resend key. |
 | Email links point at the wrong site | Set `NEXT_PUBLIC_APP_URL` for Production and redeploy. Previews link to their own URL on purpose. |
 | Invitation or reset links say the link is invalid | Confirm `NEXT_PUBLIC_APP_URL`, the two Supabase public variables and the service-role key are valid in the active Vercel deployment. Links are single-use and expire; send a new one after fixing the variables. |
 | "This account doesn't have access" after signing in | The account has no active staff profile. A Super Admin can re-enable it in **Users & Roles**. |

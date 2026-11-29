@@ -161,7 +161,7 @@ export async function savePlannerDraft(_previous: { error: string }, form: FormD
   const kind = value("kind");
   const fixedInterval = kind === "recurring" && ["weekdays", "yearly_date", "yearly_nth_weekday"].includes(frequency ?? "");
   if (fixedInterval && value("interval_count") && value("interval_count") !== "1") {
-    return { error: "Weekday and yearly schedules always repeat at an interval of 1." };
+    return { error: "Choose every weekday or every year for this schedule." };
   }
   const allDay = form.has("all_day");
   const dateIds = form.getAll("date_id").map(String);

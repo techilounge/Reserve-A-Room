@@ -83,9 +83,15 @@ export async function removeMinistry(form: FormData) {
   finish("Ministry removed. Its planner invitations and sessions have been revoked.");
 }
 
+function checkPlannerInvitationSetup() {
+  if ((getServerEnv().CALENDAR_PLAN_LINK_SECRET?.length ?? 0) >= 32) return;
+  console.error("[calendar-invitations] CALENDAR_PLAN_LINK_SECRET is missing or too short");
+  finish("We can’t send planner invitations right now. Please contact the site administrator.", true);
+}
+
 export async function invitePlanner(form: FormData) {
   await assertPermission("churchCalendar.manage");
-  if ((getServerEnv().CALENDAR_PLAN_LINK_SECRET?.length ?? 0) < 32) finish("Calendar invitation email is not configured. Ask the application owner to set CALENDAR_PLAN_LINK_SECRET.", true);
+  checkPlannerInvitationSetup();
   const plan = str(form, "plan");
   if (!uuid.test(plan)) finish("Choose a valid ministry plan.", true);
   const grant = newPlannerGrant();
@@ -94,14 +100,14 @@ export async function invitePlanner(form: FormData) {
     p_plan_id: plan, p_grant_id: grant.id, p_name: str(form, "name"), p_email: str(form, "email"),
     p_phone: str(form, "phone"), p_label: str(form, "label"), p_token_hash: grant.hash, p_token_seed: grant.seed,
   });
-  if (error || !data) finish("Could not queue the invitation. Check the contact details, cycle status, and five-planner limit.", true);
+  if (error || !data) finish("We couldn’t send the invitation. Check the contact details and planning deadline. Each ministry can have up to five active planners.", true);
   scheduleSystemEmailDelivery(data);
-  finish("Invitation queued for email delivery.");
+  finish("The invitation is waiting to be sent.");
 }
 
 export async function rotatePlanner(form: FormData) {
   await assertPermission("churchCalendar.manage");
-  if ((getServerEnv().CALENDAR_PLAN_LINK_SECRET?.length ?? 0) < 32) finish("Calendar invitation email is not configured. Ask the application owner to set CALENDAR_PLAN_LINK_SECRET.", true);
+  checkPlannerInvitationSetup();
   const id = str(form, "id"); const version = Number(str(form, "version"));
   if (!uuid.test(id) || !Number.isSafeInteger(version) || version < 1) finish("Invalid invitation.", true);
   const token = newPlannerToken(id, version + 1);
@@ -111,7 +117,7 @@ export async function rotatePlanner(form: FormData) {
   });
   if (error || !data) finish("Could not replace the invitation. Refresh and check that it remains active.", true);
   scheduleSystemEmailDelivery(data);
-  finish("A replacement invitation was queued. The previous link and session are invalid.");
+  finish("The new invitation is waiting to be sent. The planner will need the new link to sign in.");
 }
 
 export async function revokePlanner(form: FormData) {

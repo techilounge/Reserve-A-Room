@@ -8,18 +8,18 @@ import { hasPermission, requireStaffPage } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { runPublicationPreview } from "./actions";
 
-export const metadata: Metadata = { title: "Calendar publication preview" };
+export const metadata: Metadata = { title: "Website calendar check" };
 
 const labels = {
-  queued: "Queued", leased: "In progress", previewed: "Previewed", superseded: "Superseded",
-  failed: "Failed", uncertain: "Needs review",
+  queued: "Waiting", leased: "Checking", previewed: "Ready", superseded: "Replaced",
+  failed: "Couldn’t check", uncertain: "Needs review",
 } as const;
 const reasons = {
-  invalid_occurrence: "This occurrence could not be represented safely in the website calendar.",
-  unsupported_provider: "There is no preview adapter for this calendar.",
-  transient: "Temporary processing failure.",
-  lease_expired: "The worker stopped responding before completing the preview.",
-  ambiguous_create: "The website event could not be identified with certainty.",
+  invalid_occurrence: "This event date couldn’t be prepared for the website. Review the event details.",
+  unsupported_provider: "This website calendar isn’t available for checks. Contact the site administrator.",
+  transient: "We couldn’t finish the check. Try again in a few minutes.",
+  lease_expired: "The check took too long. Please try again.",
+  ambiguous_create: "We couldn’t match this date to an event on the website. Please check the website calendar.",
 } as const;
 const jobStatus = z.enum(Object.keys(labels) as (keyof typeof labels)[]);
 const errorCode = z.enum(Object.keys(reasons) as (keyof typeof reasons)[]);
@@ -42,13 +42,13 @@ export default async function CalendarPublicationPage({ searchParams }: PageProp
 
   return <div className="max-w-5xl space-y-6">
     <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar">Back to Church Calendar</Link></Button>
-    <PageHeader title="Calendar publication preview" description="Check whether approved public dates can be prepared for the church website. Dry runs record results here without publishing." />
-    {!status.success ? <p role="status" className="rounded-xl border bg-card p-4">Calendar publication status is unavailable.</p> : <>
+    <PageHeader title="Website calendar check" description="See which approved event dates are ready for the church website. This page shows a preview only." />
+    {!status.success ? <p role="status" className="rounded-xl border bg-card p-4">We couldn’t load the results. Please try again in a few minutes.</p> : <>
       {canRun ? <form action={runPublicationPreview}>
-        <Button type="submit">Run preview batch</Button>
+        <Button type="submit">Check event dates</Button>
       </form> : null}
-      {query.result === "complete" ? <p role="status">Preview batch finished. The queue below includes any remaining work.</p> : null}
-      {query.result === "error" ? <p role="alert">The preview batch could not finish. Try again in a few minutes.</p> : null}
+      {query.result === "complete" ? <p role="status">Check finished. Review the results below.</p> : null}
+      {query.result === "error" ? <p role="alert">We couldn’t finish the check. Try again in a few minutes.</p> : null}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {Object.entries(labels).map(([key, label]) => <div key={key} className="rounded-xl border bg-card p-3">
           <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -56,17 +56,17 @@ export default async function CalendarPublicationPage({ searchParams }: PageProp
         </div>)}
       </dl>
       <section aria-labelledby="recent-publication" className="space-y-3">
-        <h2 id="recent-publication" className="text-lg font-semibold">Recent preview jobs</h2>
+        <h2 id="recent-publication" className="text-lg font-semibold">Recent checks</h2>
         {status.data.recent.length ? <ul className="divide-y rounded-xl border bg-card">
           {status.data.recent.map(job => <li key={job.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
             <div>
-              <p className="font-medium">{job.operation === "publish" ? "Publish occurrence" : "Withdraw occurrence"} · {labels[job.status]}</p>
-              <p className="text-sm text-muted-foreground">Occurrence date <time dateTime={job.local_start_date}>{job.local_start_date}</time></p>
+              <p className="font-medium">{job.operation === "publish" ? "Add date to website" : "Remove date from website"} · {labels[job.status]}</p>
+              <p className="text-sm text-muted-foreground">Event date <time dateTime={job.local_start_date}>{job.local_start_date}</time></p>
               {job.error_code ? <p className="text-sm text-muted-foreground">{reasons[job.error_code]}</p> : null}
             </div>
             <p className="text-sm text-muted-foreground">{job.attempts} {job.attempts === 1 ? "attempt" : "attempts"}</p>
           </li>)}
-        </ul> : <p className="rounded-xl border bg-card p-4 text-muted-foreground">No approved public dates have been queued for preview yet.</p>}
+        </ul> : <p className="rounded-xl border bg-card p-4 text-muted-foreground">There are no event dates to review yet.</p>}
       </section>
     </>}
   </div>;

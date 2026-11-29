@@ -65,7 +65,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
   ]);
   if (cyclesResult.error || plansResult.error || grantsResult.error || resourcesResult.error || ministriesResult.error || deliveriesResult.error || settingsResult.error || !settingsResult.data?.timezone) {
     return <div className="space-y-4"><PageHeader title="Calendar Setup" />
-      <p role="alert">Calendar configuration is unavailable. Confirm the Phase 1 database migration has been applied to this environment.</p></div>;
+      <p role="alert">We couldn’t load calendar settings. Try again in a few minutes, or contact the site administrator if the problem continues.</p></div>;
   }
   const cycles = cyclesResult.data; const plans = plansResult.data; const grants = grantsResult.data;
   const resources = resourcesResult.data; const ministries = ministriesResult.data;
@@ -80,7 +80,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
     {query.message ? <p role="status" className="rounded-lg border border-green-600 p-3">{query.message}</p> : null}
     {query.error ? <p role="alert" className="rounded-lg border border-destructive p-3">{query.error}</p> : null}
     <section className={card} aria-labelledby="new-cycle"><h2 id="new-cycle" className="text-xl font-semibold">Create a planning cycle</h2>
-      <p className="text-sm text-muted-foreground">A cycle can span up to three years. Times use the configured church timezone: {timezone}.</p><CycleForm timezone={timezone} /></section>
+      <p className="text-sm text-muted-foreground">A cycle can span up to three years. Use the church’s time zone ({timezone}) when entering times.</p><CycleForm timezone={timezone} /></section>
     <section className="space-y-4" aria-labelledby="cycles"><h2 id="cycles" className="text-xl font-semibold">Planning cycles</h2>
       {cycles.length === 0 ? <p>No planning cycles yet.</p> : null}
       {cycles.map((cycle) => {
@@ -119,7 +119,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
                       return previous ? [<option key={source.id} value={source.id}>{previous.name}</option>] : [];
                     })}</select></label><Button type="submit" variant="outline">Copy drafts</Button></form>
               </details> : null}
-              {plan.submission_revision > 0 && plan.submission_revision <= plan.resource_submission_floor ? <p className="text-sm text-muted-foreground">This restored ministry’s previous submission is retained for history but excluded from resource demand. Invite a planner and {plan.submission_status === "submitted" ? "request changes so they can " : "ask them to "}submit a new revision.</p> : null}
+              {plan.submission_revision > 0 && plan.submission_revision <= plan.resource_submission_floor ? <p className="text-sm text-muted-foreground">The previous plan is saved in the ministry’s history. Invite a planner and {plan.submission_status === "submitted" ? "request changes so they can " : "ask them to "}send an updated plan before counting its resource requests.</p> : null}
               {editable ? <form id={`remove-${plan.id}`} action={removeMinistry}>
                 <input type="hidden" name="plan" value={plan.id} />
                 <CalendarConfirmButton formId={`remove-${plan.id}`} label="Remove ministry from cycle"
@@ -143,7 +143,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
                   <label className={field}>Email<Input name="email" type="email" required /></label>
                   <label className={field}>Phone (optional)<Input name="phone" maxLength={40} /></label>
                   <label className={field}>Planner role<select name="label" className={selectStyle}><option value="primary">Primary</option><option value="secondary">Secondary</option><option value="additional">Additional</option></select></label>
-                  <div className="sm:col-span-2"><Button type="submit">Queue invitation</Button></div>
+                  <div className="sm:col-span-2"><Button type="submit">Send invitation</Button></div>
                 </form></details> : null}
             </div>;
           })}
@@ -154,17 +154,17 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
       <p className="text-sm text-muted-foreground">Manage the resources planners may request. Confirmed allocations are protected when quantities change; requests do not reserve resources.</p>
       <details><summary className="cursor-pointer font-medium">Add a resource</summary><div className="pt-4"><ResourceForm /></div></details>
       {resources.map((resource) => <details key={resource.id} className="border-t pt-3"><summary className="cursor-pointer font-medium">{resource.name} · {resource.active ? "Active" : "Archived"} · Quantity {resource.available_quantity}</summary><div className="pt-4"><ResourceForm resource={resource} /></div></details>)}
-      <details open={!!query.resource} className="border-t pt-3"><summary className="cursor-pointer font-medium">View resource demand</summary>
-        <p className="mt-2 text-sm text-muted-foreground">Submitted requests are provisional. Confirmed allocations and requests are shown separately, in {timezone}.</p>
+      <details open={!!query.resource} className="border-t pt-3"><summary className="cursor-pointer font-medium">View resource bookings and requests</summary>
+        <p className="mt-2 text-sm text-muted-foreground">Compare what’s already booked with what ministries have requested. Times use the church’s time zone ({timezone}).</p>
         <form method="get" className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className={field}>Resource<select className={selectStyle} name="resource" defaultValue={query.resource ?? ""} required><option value="" disabled>Choose a resource</option>{resources.map(resource => <option key={resource.id} value={resource.id}>{resource.name}{resource.active ? "" : " (inactive)"}</option>)}</select></label>
           <label className={field}>From<Input type="datetime-local" name="from" defaultValue={query.from} required /></label>
           <label className={field}>Until<Input type="datetime-local" name="to" defaultValue={query.to} required /></label>
-          <div className="sm:col-span-3"><Button type="submit" variant="outline">Show demand</Button></div>
+          <div className="sm:col-span-3"><Button type="submit" variant="outline">Show bookings and requests</Button></div>
         </form>
         {query.resource && (!requestedResource || !from || !to || availability?.error) ? <p role="alert" className="mt-3">Choose a valid resource and a range of up to three years, with an end after the start.</p> : null}
         {availability?.data ? <div className="mt-3 space-y-2" aria-live="polite">{availability.data.map(segment => <p key={segment.segment_start} className="rounded border p-2 text-sm">
-          {formatInstant(segment.segment_start, timezone)} – {formatInstant(segment.segment_end, timezone)}: capacity {segment.capacity}, confirmed {segment.confirmed}, provisional {segment.provisional}.
+          {formatInstant(segment.segment_start, timezone)} – {formatInstant(segment.segment_end, timezone)} · {segment.capacity} total · {segment.confirmed} booked · {segment.provisional} requested
         </p>)}</div> : null}
       </details>
     </section>

@@ -24,7 +24,7 @@ const labels: Record<string, string> = {
   room_reservation: "Room has an existing reservation", room_unavailable: "Room is unavailable",
   food_policy: "Food is not allowed in this room", room_capacity: "Attendance exceeds room capacity",
   large_event: "Large attendance", resource_unavailable: "Resource is unavailable",
-  resource_capacity: "Confirmed resource capacity is insufficient", resource_planning: "Provisional resource demand exceeds capacity",
+  resource_capacity: "There aren’t enough resources for confirmed bookings", resource_planning: "Requests exceed the resources available",
 };
 
 export default async function ConflictCenter({ searchParams }: PageProps<"/admin/calendar-conflicts">) {
@@ -70,7 +70,7 @@ export default async function ConflictCenter({ searchParams }: PageProps<"/admin
         <p>{d.event} {d.ministry ? `· ${d.ministry}` : ""}{d.other_event ? ` / ${d.other_event}${d.other_ministry ? ` · ${d.other_ministry}` : ""}` : ""}</p>
         <p>{formatInstant(conflict.starts_at, conflict.timezone)} – {formatInstant(conflict.ends_at, conflict.timezone)} ({conflict.timezone})</p>
         {d.room ? <p>Room: {d.room}{d.reservation ? ` · Reservation ${d.reservation}` : ""}</p> : null}
-        {d.resource ? <p>Resource: {d.resource}{d.capacity !== undefined ? ` · Capacity ${d.capacity} · Confirmed ${d.confirmed} · Provisional ${d.provisional}` : ""}</p> : null}
+        {d.resource ? <p>Resource: {d.resource}{d.capacity !== undefined ? ` · ${d.capacity} total · ${d.confirmed} booked · ${d.provisional} requested` : ""}</p> : null}
         {d.attendance !== undefined ? <p>Attendance: {d.attendance}{d.capacity !== undefined ? ` · Room capacity: ${d.capacity}` : ""}{d.threshold !== undefined ? ` · Threshold: ${d.threshold}` : ""}</p> : null}
         {conflict.classification === "hard" ? <p>Correct the underlying issue before this event can proceed. This block cannot be overridden here.</p> : <form action={decisionAction} className="space-y-2 border-t pt-3">
           <input type="hidden" name="fingerprint" value={conflict.fingerprint} />

@@ -58,7 +58,7 @@ describe("capacity warning", () => {
     expect(check).toEqual({ exceeds: true, capacity: 25, estimated: 32, overBy: 7 });
     if (check.exceeds) {
       expect(capacityWarningMessage(check)).toBe(
-        "This room is configured for a maximum of 25 people, but you entered 32 attendees. Please consider selecting a larger room.",
+        "This room holds up to 25 people. You entered 32 attendees. Consider choosing a larger room.",
       );
       expect(capacityWarningForStaff(check)).toBe("Estimated attendance (32) exceeds this room's capacity of 25 by 7.");
     }

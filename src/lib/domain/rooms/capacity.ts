@@ -18,7 +18,7 @@ const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 /** Requester-facing wording. */
 export function capacityWarningMessage(check: Extract<CapacityCheck, { exceeds: true }>): string {
-  return `This room is configured for a maximum of ${people(check.capacity)}, but you entered ${check.estimated} attendees. Please consider selecting a larger room.`;
+  return `This room holds up to ${people(check.capacity)}. You entered ${check.estimated} attendees. Consider choosing a larger room.`;
 }
 
 /** Staff-facing wording. */

@@ -153,7 +153,7 @@ export function buildSystemEmail(
         element: (
           <EmailLayout data={planner} preview={`You are invited to plan for ${planner.ministryName}.`} heading="Church calendar planning invitation">
             <Paragraph>Hi {planner.contactName},</Paragraph>
-            <Paragraph>You have been invited to access the {planner.cycleName} planning cycle for {planner.ministryName}.</Paragraph>
+            <Paragraph>You’re invited to help plan the church calendar for {planner.ministryName}. The planning period is {planner.cycleName}.</Paragraph>
             <DetailsTable rows={[["Planning opens", planner.opensAt], ["Planning deadline", planner.deadline]]} />
             <Paragraph>Your invitation is personal. Please do not forward this email.</Paragraph>
             <PrimaryButton href={planner.invitationUrl}>Open your invitation</PrimaryButton>
@@ -172,8 +172,7 @@ export function buildSystemEmail(
             heading="A recurring reservation was created"
           >
             <Paragraph>
-              A recurring schedule was created for {series.requesterName}. This single message covers every date in
-              the series, so you won&apos;t receive one email per occurrence.
+              A repeating reservation was created for {series.requesterName}. The dates booked so far are listed below.
             </Paragraph>
             {series.capacityWarning ? (
               <Callout title="Over the room's capacity">{series.capacityWarning}</Callout>
@@ -195,8 +194,7 @@ export function buildSystemEmail(
               ]}
             />
             <Paragraph>
-              Later dates are added automatically as they enter the room&apos;s advance-booking window, without further
-              email.
+              The system checks later dates when the room opens for booking. Review the series to see which dates are reserved.
             </Paragraph>
             <PrimaryButton href={series.seriesUrl}>Review the series</PrimaryButton>
           </EmailLayout>
@@ -223,13 +221,12 @@ export function buildSystemEmail(
                 ["Schedule", series.schedule],
                 ["Starts", series.starts],
                 ["Ends", series.ends],
-                ["Confirmed", `${series.occurrenceCount} occurrence${series.occurrenceCount === 1 ? "" : "s"}`],
+                ["Confirmed", `${series.occurrenceCount} date${series.occurrenceCount === 1 ? "" : "s"}`],
                 ["Dates", series.occurrenceSummary],
               ]}
             />
             <Paragraph>
-              Please contact the church office if this schedule needs to change. Future dates will be confirmed as they
-              enter the room&apos;s advance-booking window.
+              We’ll check later dates when the room opens for booking. Please contact the church office to confirm a later date or change this schedule.
             </Paragraph>
             <PrimaryButton href={`${series.appUrl}/availability`}>View room availability</PrimaryButton>
           </EmailLayout>

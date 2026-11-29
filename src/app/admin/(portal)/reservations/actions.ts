@@ -457,5 +457,5 @@ export async function retryEmailAction(reservationId: string, emailId: string): 
   if (error) return failure(error);
   scheduleEmailDelivery(reservationId);
   refresh(reservationId);
-  return { ok: true, message: "Email queued to send again." };
+  return { ok: true, message: "The email is waiting to be sent again." };
 }

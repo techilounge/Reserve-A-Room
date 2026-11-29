@@ -102,7 +102,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
             <label className="flex gap-2"><input type="checkbox" name="accept" value="yes" required /> I agree to the Privacy Policy and Terms of Service.</label>
             <Button type="submit">Continue to planning</Button>
           </form> : portal ? <section className="space-y-4" aria-label="Your calendar plan">
-            <p>Requests are proposals; rooms and resources are not reserved until approved.</p>
+            <p>The church office must approve your requests before rooms and resources are reserved.</p>
             <p>Plan status: {portal.status.replaceAll("_", " ")} {portal.revision ? `(submission ${portal.revision})` : ""}</p>
             {portal.revision && conflictEvents === null ? <p role="alert">Review information is temporarily unavailable. Contact the church office if you need help.</p> : null}
             <p>{portal.events.length} event(s) · {portal.events.filter(isReady).length} ready · {portal.events.filter(event => !isReady(event)).length} need attention</p>
@@ -132,7 +132,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
         {search.error === "dst" ? <p role="alert">A selected local time does not exist because the clocks move forward. Change that time before submitting.</p> : null}
         {search.error === "occurrenceLimit" ? <p role="alert">An event cannot have more than 1,200 dates. Shorten its schedule before submitting.</p> : null}
         {search.error === "noOccurrences" ? <p role="alert">A repeating schedule has no dates in its selected range. Review the repeat settings.</p> : null}
-        {search.error === "override" ? <p role="alert">A date-specific resource quantity needs an event-wide request. Restore the default or change the date-specific request before submitting.</p> : null}
+        {search.error === "override" ? <p role="alert">To change the quantity for one date, first request that resource on the main event form. You can also remove the change for that date.</p> : null}
       </> : <>
         <h1 className="text-3xl font-semibold">{search.signedOut ? "You are signed out" : "Planning access unavailable"}</h1>
         {!search.signedOut ? <p>This invitation may have expired, been replaced, or the planning cycle may be closed. Contact the church office for help.</p> : null}

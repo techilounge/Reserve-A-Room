@@ -32,7 +32,7 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     const invitation = cycle.locator("details").filter({ hasText:"Invite a planner" });
     await invitation.getByLabel("Name", { exact:true }).fill("Occupancy Planner");
     await invitation.getByLabel("Email").fill("occupancy-planner@example.org");
-    await invitation.getByRole("button", { name:"Queue invitation" }).click();
+    await invitation.getByRole("button", { name:"Send invitation" }).click();
     await expect(cycle.getByText("Occupancy Planner")).toBeVisible();
     const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=occupancy-planner%40example.org`)).json() as { plan:string; grant:string; token:string };
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify({ enabled:true }) })).ok).toBe(true);
@@ -114,7 +114,7 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     const nextInvite=next.locator("details").filter({hasText:"Invite a planner"});
     await nextInvite.getByLabel("Name",{exact:true}).fill("Copy Planner");
     await nextInvite.getByLabel("Email").fill("copy-planner@example.org");
-    await nextInvite.getByRole("button",{name:"Queue invitation"}).click();
+    await nextInvite.getByRole("button",{name:"Send invitation"}).click();
     await expect(next.getByText("Copy Planner")).toBeVisible();
     const newDetails=await (await fetch(`${mockUrl}/qa/calendar-invitation?email=copy-planner%40example.org`)).json() as {plan:string;grant:string;token:string};
     await planner.goto(`/calendar-plan/${newDetails.plan}?grant=${newDetails.grant}&token=${newDetails.token}`);
@@ -138,10 +138,10 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await copied.getByRole("button",{name:"Confirm dates reviewed"}).click();
     await expect(planner.getByText(/Occupancy repeated event · CAL-.*Ready/)).toBeVisible();
     await page.goto("/admin/church-calendar/planning");
-    await page.getByRole("button",{name:"Queue due reminders"}).click();
-    await expect(page.getByRole("status")).toContainText("1 due reminder(s) queued");
-    await page.getByRole("button",{name:"Queue due reminders"}).click();
-    await expect(page.getByRole("status")).toContainText("0 due reminder(s) queued");
+    await page.getByRole("button",{name:"Send reminders that are due"}).click();
+    await expect(page.getByRole("status")).toContainText("1 reminder is waiting to be sent.");
+    await page.getByRole("button",{name:"Send reminders that are due"}).click();
+    await expect(page.getByRole("status")).toContainText("No new reminders are due.");
   } finally {
     await fetch(`${mockUrl}/qa/calendar-legal`, { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify({ enabled:false }) });
     await visitor.close();

@@ -21,7 +21,7 @@ test("request → staff approval → the guest sees it approved", async ({ brows
   await goToReview(guestPage, { room: ROOMS.hall.slug, date: daysFromToday(12), start: "10:00", end: "12:00", guest: g });
   await expect(guestPage.getByText("Approval Required").first()).toBeVisible();
   // Over capacity is a warning, never a block.
-  await expect(guestPage.getByText(/configured for a maximum of 120 people/)).toBeVisible();
+  await expect(guestPage.getByText(/This room holds up to 120 people/)).toBeVisible();
   await guestPage.getByRole("button", { name: "Submit Request" }).click();
   await expect(guestPage.getByRole("heading", { name: "Reservation Request Submitted" })).toBeVisible();
   await expect(guestPage.getByText("Pending").first()).toBeVisible();
@@ -37,7 +37,7 @@ test("request → staff approval → the guest sees it approved", async ({ brows
 
   // Emails were queued and processed (not sent: no email provider in tests).
   await expect(staff.getByText("Request received (requester)")).toBeVisible();
-  await expect(staff.getByText("Not sent: email delivery isn't configured.").first()).toBeVisible();
+  await expect(staff.getByText("This email wasn’t sent. Please contact the site administrator if you need help.").first()).toBeVisible();
 
   await staff.getByRole("button", { name: "Approve", exact: true }).click();
   const dialog = staff.getByRole("dialog");
@@ -53,7 +53,7 @@ test("request → staff approval → the guest sees it approved", async ({ brows
     await expect(retry).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
   await retry.click();
-  await expect(staff.getByText("Email queued to send again.")).toBeVisible();
+  await expect(staff.getByText("The email is waiting to be sent again.")).toBeVisible();
 
   // The guest's page now shows the approval and the staff message.
   await guestPage.goto(`/reservation/${reference}`);

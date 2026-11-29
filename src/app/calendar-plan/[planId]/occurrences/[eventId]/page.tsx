@@ -18,6 +18,7 @@ type Occurrence = { id: string; local_start: string; local_end: string; timezone
   rooms: Entry[]; resources: Entry[]; room_exceptions: Entry[]; resource_exceptions: Entry[] };
 type Portal = PlannerCatalog & { status: string; events: { id: string; title: string; draft_version: number }[] };
 const field = "block w-full rounded border border-input bg-background p-2";
+const changeLabels: Record<string, string> = { add: "added", remove: "removed", quantity_override: "quantity changed" };
 
 function displayRange(occurrence: Occurrence) {
   const start = occurrence.local_start.replace("T", " ").slice(0, 16);
@@ -61,7 +62,7 @@ export default async function PlannerOccurrencesPage({ params, searchParams }: {
   return <main className="mx-auto max-w-3xl space-y-5 px-5 py-12">
     <Link className="underline" href={`/calendar-plan/${planId}`}>Back to your plan</Link>
     <h1 className="text-2xl font-semibold">{event.title}: {editing ? "draft dates" : "submitted dates"}</h1>
-    <p>{editing ? "These dates reflect the latest complete, valid schedule saved for this event. Complete an unfinished schedule before relying on this preview. " : "These are the last submitted dates and requests. "}They are proposals and do not reserve rooms or resources. {editing ? "Changes are included when you submit your plan." : ""}</p>
+    <p>{editing ? "These dates come from the last complete schedule you saved. Finish and save the schedule to see updated dates. " : "These are the dates and requests you last sent to the church office. "}Rooms and resources are reserved after approval.</p>
     {query.updated ? <p role="status">Change saved for your next submission.</p> : null}
     {query.error ? <p role="alert">The change could not be saved. The event may have changed or the selected item may be unavailable; review the current plan and try again.</p> : null}
     {!items.length ? <p>No dates are available yet. Save a complete schedule to see its dates.</p> : null}
@@ -69,7 +70,10 @@ export default async function PlannerOccurrencesPage({ params, searchParams }: {
       <h2 className="font-semibold">{displayRange(occurrence)} ({occurrence.timezone})</h2>
       <p>{editing ? "Requested" : "Submitted"} rooms: {occurrence.rooms.map(item => name(item.id, portal.rooms)).join(", ") || "None"}</p>
       <p>{editing ? "Requested" : "Submitted"} resources: {occurrence.resources.map(item => `${name(item.id, portal.resources)} (${item.quantity})`).join(", ") || "None"}</p>
-      {occurrence.room_exceptions.length || occurrence.resource_exceptions.length ? <p className="text-sm">Pending or applied exceptions: {[...occurrence.room_exceptions.map(item => `${item.name ?? name(item.id, portal.rooms)}: ${item.operation}`), ...occurrence.resource_exceptions.map(item => `${item.name ?? name(item.id, portal.resources)}: ${item.operation}${item.quantity ? ` (${item.quantity})` : ""}`)].join(", ")}.</p> : null}
+      {occurrence.room_exceptions.length || occurrence.resource_exceptions.length ? <p className="text-sm">Changes for this date: {[
+        ...occurrence.room_exceptions.map(item => `${item.name ?? name(item.id, portal.rooms)} (${changeLabels[item.operation ?? ""] ?? "changed"})`),
+        ...occurrence.resource_exceptions.map(item => `${item.name ?? name(item.id, portal.resources)} (${changeLabels[item.operation ?? ""] ?? "changed"}${item.quantity ? `, ${item.quantity} requested` : ""})`),
+      ].join(", ")}.</p> : null}
       {editing && occurrence.editable ? <details><summary>Change requests for this date</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {(["room", "resource"] as const).map(kind => <form action={setOccurrenceException} key={kind} className="space-y-2 rounded border p-3">

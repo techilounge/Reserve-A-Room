@@ -192,7 +192,7 @@ export default async function AdminReservationPage({ params, searchParams }: Pag
             ) : (
               <ul className="space-y-3">
                 {emails.map((e) => {
-                  const label = EMAIL_EVENT_LABELS[e.event_type] ?? e.event_type;
+                  const label = EMAIL_EVENT_LABELS[e.event_type] ?? "Reservation email";
                   return (
                     <li key={e.id} className="text-sm">
                       <p className="font-medium">{label}</p>
@@ -225,8 +225,8 @@ function emailStatusText(e: EmailLogRow, timeZone: string): string {
     case "sending":
       return "Sending…";
     case "skipped":
-      return "Not sent: email delivery isn't configured.";
+      return "This email wasn’t sent. Please contact the site administrator if you need help.";
     case "failed":
-      return `Not delivered${e.error_message ? `: ${e.error_message}` : "."}`;
+      return "We couldn’t deliver this email. Select Send again to retry.";
   }
 }

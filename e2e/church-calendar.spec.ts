@@ -21,13 +21,14 @@ test("visitors can browse an empty month and copy a calendar subscription URL", 
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Add to my calendar" });
   const feedUrl = new URL("/api/calendar/public.ics", page.url()).href;
-  await expect(dialog.getByLabel("Subscription URL")).toHaveValue(feedUrl);
-  await dialog.getByRole("button", { name: "Copy link" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Link copied.");
+  await expect(dialog.getByLabel("Calendar link")).toHaveValue(feedUrl);
+  await expect(dialog).not.toContainText(/Vercel|JSON|feed URL/);
+  await dialog.getByRole("button", { name: "Copy calendar link" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Calendar link copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(feedUrl);
   await expect(dialog.getByRole("link", { name: /Open Google Calendar/ })).toHaveAttribute("href", /settings\/addbyurl$/);
   const downloadPromise = page.waitForEvent("download");
-  await dialog.getByRole("link", { name: "Download .ics" }).click();
+  await dialog.getByRole("link", { name: "Download calendar file" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("stonehill-church-calendar.ics");
   expect(await download.failure()).toBeNull();
@@ -49,9 +50,9 @@ test("the subscription dialog selects the URL if clipboard access is denied", as
   await page.goto("/calendar");
   await page.getByRole("button", { name: "Add to my calendar" }).click();
   const dialog = page.getByRole("dialog", { name: "Add to my calendar" });
-  await dialog.getByRole("button", { name: "Copy link" }).click();
-  const urlField = dialog.getByLabel("Subscription URL");
-  await expect(dialog.getByRole("status")).toContainText("selected URL");
+  await dialog.getByRole("button", { name: "Copy calendar link" }).click();
+  const urlField = dialog.getByLabel("Calendar link");
+  await expect(dialog.getByRole("status")).toContainText("The link is selected.");
   await expect(urlField).toBeFocused();
   expect(await urlField.evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!)))
     .toBe(new URL("/api/calendar/public.ics", page.url()).href);
@@ -87,7 +88,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     const invitation = cycle.locator("details").filter({ hasText: "Invite a planner" });
     await invitation.getByLabel("Name", { exact: true }).fill("Approval Planner");
     await invitation.getByLabel("Email").fill("approval-planner@example.org");
-    await invitation.getByRole("button", { name: "Queue invitation" }).click();
+    await invitation.getByRole("button", { name: "Send invitation" }).click();
     await expect(cycle.getByText("Approval Planner")).toBeVisible();
     const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=approval-planner%40example.org`)).json() as { plan: string; grant: string; token: string };
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }) })).ok).toBe(true);
@@ -164,10 +165,10 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     expect(JSON.stringify(publicJson)).not.toMatch(/PRIVATE INTERNAL|private\.example|requester_notes|resources|planner/i);
     const preview = await staff.newPage();
     await preview.goto("/admin/church-calendar");
-    await preview.getByRole("link", { name: "Publication preview" }).click();
-    await expect(preview.getByRole("heading", { name: "Calendar publication preview" })).toBeVisible();
-    await preview.getByRole("button", { name: "Run preview batch" }).click();
-    await expect(preview.getByText("Publish occurrence · Previewed")).toBeVisible();
+    await preview.getByRole("link", { name: "Website calendar check" }).click();
+    await expect(preview.getByRole("heading", { name: "Website calendar check" })).toBeVisible();
+    await preview.getByRole("button", { name: "Check event dates" }).click();
+    await expect(preview.getByText("Add date to website · Ready")).toBeVisible();
     await expect(preview.getByText("PRIVATE INTERNAL EVENT DETAILS")).toHaveCount(0);
     expect((await anonymous.request.get(`${origin}/admin/church-calendar/publication`, { maxRedirects: 0 })).status()).toBe(307);
     expect((await anonymous.request.get(feedUrl,{headers:{"if-none-match":etag}})).status()).toBe(304);
@@ -202,8 +203,8 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     expect(tombstone.status).toBe("cancelled");
     expect(Object.keys(tombstone).sort()).toEqual(["last_modified","sequence","status","uid"]);
     expect(JSON.stringify(afterJson)).not.toMatch(/Roomless browser event|A public event description|private\.example/);
-    await preview.getByRole("button", { name: "Run preview batch" }).click();
-    await expect(preview.getByText("Withdraw occurrence · Previewed")).toBeVisible();
+    await preview.getByRole("button", { name: "Check event dates" }).click();
+    await expect(preview.getByText("Remove date from website · Ready")).toBeVisible();
     await preview.close();
     const updatedIcs=await anonymous.request.get(`${origin}/api/calendar/public.ics?from=${day(publicEventDay)}&to=${day(publicEventDay)}`,{headers:{"if-none-match":icsEtag}});
     expect(updatedIcs.status()).toBe(200);
@@ -309,14 +310,14 @@ test("Super Admins can edit a resource and inspect its demand", async ({ browser
   await resource.getByLabel("Active").uncheck();
   await resource.getByRole("button", { name: "Save resource" }).click();
   await expect(catalog.getByText("Browser resource · Archived · Quantity 2")).toBeVisible();
-  await catalog.getByText("View resource demand").click();
+  await catalog.getByText("View resource bookings and requests").click();
   await catalog.getByRole("combobox", { name: "Resource", exact: true }).selectOption({ label: "Browser resource (inactive)" });
   const from = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   const to = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 16);
   await catalog.getByLabel("From", { exact: true }).fill(from);
   await catalog.getByLabel("Until").fill(to);
-  await catalog.getByRole("button", { name: "Show demand" }).click();
-  await expect(catalog.getByText(/capacity 2, confirmed 0, provisional 0/)).toBeVisible();
+  await catalog.getByRole("button", { name: "Show bookings and requests" }).click();
+  await expect(catalog.getByText("2 total · 0 booked · 0 requested", { exact: false })).toBeVisible();
   await context.close();
 });
 
@@ -345,7 +346,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   const invitation = cycle.locator("details").filter({ hasText: "Invite a planner" });
   await invitation.getByLabel("Name", { exact: true }).fill("Alice Example");
   await invitation.getByLabel("Email").fill("calendar-alice@example.org");
-  await invitation.getByRole("button", { name: "Queue invitation" }).click();
+  await invitation.getByRole("button", { name: "Send invitation" }).click();
   await expect(cycle.getByText("Alice Example")).toBeVisible();
   const mockUrl = `http://127.0.0.1:${process.env.MOCK_SUPABASE_PORT ?? 54400}`;
   const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=calendar-alice%40example.org`)).json() as { plan: string; grant: string; token: string };

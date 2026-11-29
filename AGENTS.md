@@ -25,6 +25,15 @@ Before editing application code, every agent must:
 
 If `docs/ENHANCEMENTS_IMPLEMENTATION_PLAN.md` is missing, recreate it from the seven user requirements recorded below before implementing them.
 
+## Writing for app users
+
+- Write screens, instructions, errors, and emails for church visitors, ministry planners,
+  and staff who may have no technical background. Name the action using the exact button
+  label. When something goes wrong, explain what happened and give an available next step.
+- Keep infrastructure names, configuration variables, raw errors, and developer tools in
+  maintainer documentation or diagnostics. Use plain status labels such as “Waiting to
+  send.” Show a short help code when it is useful to the person providing support.
+
 ## Project and production context
 
 - Application: Reserve-A-Room for Stonehill Seventh-day Adventist Church.
@@ -306,6 +315,12 @@ Verification completed for that fix before commit:
   Typecheck, lint, the isolated production-mode build, 258 unit tests, 217 database
   tests and all 123 Chromium tests passed. The owner requested a Vercel Preview
   from `codex/church-calendar-phase1` for this follow-up.
+- **Plain-language follow-up — 2026-11-29:** The owner asked for nontechnical
+  instructions throughout the app. The calendar dialog uses ordinary action labels and
+  describes Preview limitations in terms of automatic updates and downloads. The audit
+  also simplified security checks, sign-in and email errors, booking guidance, planner
+  instructions, and staff calendar operations. The existing review branch is the next
+  Preview target.
 
 ## Church Calendar Phase 9 checkpoint — historical
 
