@@ -89,6 +89,20 @@ in `README.md`. The app audit also replaced infrastructure and processing terms 
 security checks, booking notices, staff calendar tools, planner screens, and emails with
 user actions and plain status messages. See the writing guidance in `AGENTS.md`.
 
+**Help Center follow-up:** The illustrated guides cover booking and following the
+calendar, submitting ministry events, approving and changing events, and managing
+planning cycles and invitations. Guide articles use stable IDs, topics, reader
+roles, search terms, numbered steps, and expected results in `src/lib/help/articles.ts`.
+Search receives only the articles allowed for the current reader. Staff and planner
+pages and screenshot requests validate access on the server. Screenshots are local
+captures of fictional data from the Playwright mock, stored outside `public`.
+Future support tools can reuse the structured guide content after enforcing the
+same reader permissions. No database migration is needed.
+
+Guide design references include [W3C guidance on meaningful image alternatives](https://www.w3.org/WAI/tips/writing/),
+[W3C guidance on announcing result counts](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html),
+and the [GOV.UK service standard for simple tasks](https://www.gov.uk/service-manual/service-standard/point-4-make-the-service-simple-to-use).
+
 ### Planner policy rollout
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`

@@ -48,6 +48,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
       { href: "/admin/calendar-conflicts", label: "Conflict Center", icon: AlertTriangle, permission: "calendar.view" },
       { href: "/admin/notifications", label: "Notifications", icon: Bell, permission: "notifications.receive" },
       { href: "/admin/recurring-guide", label: "Recurring Guide", icon: BookOpenText, permission: "reservations.createApproved" },
+      { href: "/admin/help", label: "Help Center", icon: BookOpenText, permission: "reservations.viewAll" },
     ],
   },
   {

@@ -47,10 +47,15 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
       title="Church Calendar"
       description="Browse public events at Stonehill Seventh-day Adventist Church."
       actions={
-        <CalendarSubscription
-          feedUrl={new URL("/api/calendar/public.ics", getAppUrl()).href}
-          isPreview={process.env.VERCEL_ENV === "preview"}
-        />
+        <>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/help/get-event-on-church-calendar">Calendar help</Link>
+          </Button>
+          <CalendarSubscription
+            feedUrl={new URL("/api/calendar/public.ics", getAppUrl()).href}
+            isPreview={process.env.VERCEL_ENV === "preview"}
+          />
+        </>
       }
     />
   );

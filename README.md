@@ -30,6 +30,9 @@ Production: https://reservearoom.stonehillchurch.org
   and `to` in `YYYY-MM-DD`; JSON also accepts `limit` and `offset`. Subscription
   feeds contain minimal cancellation notices for previously public events; normal
   calendar pages remove withdrawn events immediately.
+- **Help Center** includes illustrated, searchable guides. Visitors open Help Center
+  from the public footer, staff use the sidebar or mobile More menu, and invited
+  ministry planners open Planner Help Center from their private plan.
 - Church members and guests reserve rooms **without creating an account**.
 - Each room has its own rules:
   - capacity

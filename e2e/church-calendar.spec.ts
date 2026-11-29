@@ -103,6 +103,21 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     }
     await planner.getByRole("checkbox", { name: /I agree to the Privacy Policy/ }).check();
     await planner.getByRole("button", { name: "Continue to planning" }).click();
+    await planner.getByRole("link", { name: "Planner Help Center" }).click();
+    await planner.getByRole("link", { name: /^Submit a public event for approval/ }).click();
+    await expect(planner.getByRole("heading", { name: "Choose who can see it" })).toBeVisible();
+    const plannerScreenshot = `/calendar-plan/${details.plan}/help-image/event-visibility`;
+    expect((await visitor.request.get(plannerScreenshot)).status()).toBe(200);
+    const visitorWithoutInvitation = await browser.newContext();
+    try {
+      expect((await visitorWithoutInvitation.request.get(plannerScreenshot)).status()).toBe(404);
+      const privateGuide = await visitorWithoutInvitation.request.get(`/calendar-plan/${details.plan}/help/submit-a-public-event`);
+      expect(await privateGuide.text()).not.toContain("Choose who can see it");
+    } finally {
+      await visitorWithoutInvitation.close();
+    }
+    await planner.getByRole("link", { name: "All help topics" }).click();
+    await planner.getByRole("link", { name: "Back to your plan" }).click();
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText: "Add an event" });
     await editor.getByLabel("Event title").fill("Approval browser event");

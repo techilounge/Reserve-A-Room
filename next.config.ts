@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/privacy": ["./privacy.md"],
     "/terms": ["./terms-of-service.md"],
+    "/api/help-images/\\[name\\]": ["./assets/help/*.webp"],
+    "/calendar-plan/\\[planId\\]/help-image/\\[name\\]": ["./assets/help/*.webp"],
   },
   env: {
     // Versions the service worker URL (/sw.js?v=…) so each deployment installs a fresh one.

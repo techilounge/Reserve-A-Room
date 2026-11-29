@@ -321,6 +321,16 @@ Verification completed for that fix before commit:
   also simplified security checks, sign-in and email errors, booking guidance, planner
   instructions, and staff calendar operations. The existing review branch is the next
   Preview target.
+- **Help Center follow-up:** The owner requested role-based, illustrated guides and
+  asked how to publish events. Reserve-A-Room publishes approved public events from
+  ministry plans. Google Calendar followers receive those events through a subscription.
+  Visitor help is at `/help`, staff help is at `/admin/help`, and planners open help
+  from their private plan. Guide text and screenshots are selected server-side using
+  the existing staff and planner access checks. Capture examples against the local mock
+  only. Future support tools should use the same article IDs and access checks.
+  The production-mode local build, typecheck, lint, 258 unit tests, and nine
+  focused browser tests passed. Desktop light and mobile dark checks found no
+  automated accessibility violations or horizontal overflow on the Help Center.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

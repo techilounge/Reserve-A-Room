@@ -30,6 +30,9 @@ export function SiteFooter() {
             Staff sign in
           </Link>
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground sm:justify-end">
+            <Link href="/help" className="min-h-6 underline-offset-4 hover:text-foreground hover:underline">
+              Help Center
+            </Link>
             <Link href="/privacy" className="min-h-6 underline-offset-4 hover:text-foreground hover:underline">
               Privacy
             </Link>

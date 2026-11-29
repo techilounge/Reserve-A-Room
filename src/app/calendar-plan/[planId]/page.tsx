@@ -90,6 +90,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
       </> : context ? <>
         <h1 className="text-3xl font-semibold">{context.cycle_name}</h1>
         <p>Welcome, {context.contact_name}. Your access is for <strong>{context.ministry_name}</strong>.</p>
+        <Link href={`/calendar-plan/${planId}/help`} className="w-fit text-sm font-medium underline underline-offset-4">Planner Help Center</Link>
         <p>Calendar dates: {formatLongDate(context.start_date)} – {formatLongDate(context.end_date)}.</p>
         <p>Planning deadline: {formatInstant(context.deadline, context.timezone)} ({context.timezone}).</p>
         {context.instructions ? <p className="whitespace-pre-wrap">{context.instructions}</p> : null}
