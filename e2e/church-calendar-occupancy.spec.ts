@@ -37,9 +37,9 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=occupancy-planner%40example.org`)).json() as { plan:string; grant:string; token:string };
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method:"POST", headers:{ "content-type":"application/json" }, body:JSON.stringify({ enabled:true }) })).ok).toBe(true);
     await planner.goto(`/calendar-plan/${details.plan}?grant=${details.grant}&token=${details.token}`);
-    await planner.getByRole("button", { name:"Continue" }).click();
+    await planner.getByRole("button", { name:"Open my ministry plan" }).click();
     await planner.getByRole("checkbox", { name:/I agree to the Privacy Policy/ }).check();
-    await planner.getByRole("button", { name:"Continue to planning" }).click();
+    await planner.getByRole("button", { name:"Agree and start planning" }).click();
 
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText:"Add an event" });
@@ -118,9 +118,9 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await expect(next.getByText("Copy Planner")).toBeVisible();
     const newDetails=await (await fetch(`${mockUrl}/qa/calendar-invitation?email=copy-planner%40example.org`)).json() as {plan:string;grant:string;token:string};
     await planner.goto(`/calendar-plan/${newDetails.plan}?grant=${newDetails.grant}&token=${newDetails.token}`);
-    await planner.getByRole("button",{name:"Continue"}).click();
+    await planner.getByRole("button",{name:"Open my ministry plan"}).click();
     await planner.getByRole("checkbox",{name:/I agree to the Privacy Policy/}).check();
-    await planner.getByRole("button",{name:"Continue to planning"}).click();
+    await planner.getByRole("button",{name:"Agree and start planning"}).click();
     await expect(planner.getByText(/Occupancy repeated event · CAL-.*Date needs confirmation/)).toBeVisible();
     await planner.getByText(/Occupancy repeated event · CAL-/).click();
     const copied=planner.locator("details").filter({hasText:/Occupancy repeated event · CAL-/});
@@ -131,8 +131,9 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await copied.getByLabel("Start time",{exact:true}).fill("14:00");
     await copied.getByLabel("End time",{exact:true}).fill("15:00");
     await copied.getByRole("button",{name:"Save event"}).click();
-    await expect(planner.getByText(new RegExp(`Occupancy repeated event · CAL-.*${day(100)}`))).toBeVisible();
-    await planner.getByText(new RegExp(`Occupancy repeated event · CAL-.*${day(100)}`)).click();
+    const copiedSummary = copied.locator("summary").first();
+    await expect(copiedSummary.locator("time")).toHaveAttribute("datetime", day(100));
+    await copiedSummary.click();
     await expect(copied.getByRole("checkbox",{name:"I reviewed these dates for this planning cycle."})).toBeVisible();
     await copied.getByRole("checkbox",{name:"I reviewed these dates for this planning cycle."}).check();
     await copied.getByRole("button",{name:"Confirm dates reviewed"}).click();

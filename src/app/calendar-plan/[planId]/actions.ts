@@ -29,7 +29,8 @@ export async function openPlannerInvitation(form: FormData) {
   const { data, error } = await supabase.rpc("exchange_calendar_planner_session", {
     p_plan_id: plan, p_grant_id: grant, p_token_hash: hashPlannerBearer(token), p_session_hash: session.hash,
   });
-  if (error || data !== true) redirect(`/calendar-plan/${plan}?error=invalid`);
+  if (error) redirect(`/calendar-plan/${plan}?error=unavailable`);
+  if (data !== true) redirect(`/calendar-plan/${plan}?error=invalid`);
   (await cookies()).set("calendar_planner", session.bearer, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
     path: `/calendar-plan/${plan}`, maxAge: 12 * 60 * 60,

@@ -70,7 +70,7 @@ export const helpArticles: readonly HelpArticle[] = [
     id: "submit-a-public-event", audience: "planner", topic: "planning",
     title: "Submit a public event for approval", summary: "Use your planning invitation to send an event to the church office.",
     keywords: ["publish event", "visibility", "public if approved", "calendar plan", "google calendar"],
-    before: "Use the private invitation the church office sent for your ministry. Open it, select Continue, and accept the policies if asked.",
+    before: "Open the private invitation email, then choose Open your invitation and Open my ministry plan. If asked, read the Privacy Policy and Terms of Service, check the box, and choose Agree and start planning. If your invitation is confirmed and the form is still unavailable, use Check again later or contact the church office.",
     steps: [
       { title: "Start the event", text: "Open Add an event in your plan. Enter the event title and location, and fill in the details the church office needs." },
       { title: "Choose who can see it", text: "Under Visibility select Public if approved. Write a Public description you’re comfortable sharing with everyone. Put private details in Private notes for the church office.", screenshot: "event-visibility" },

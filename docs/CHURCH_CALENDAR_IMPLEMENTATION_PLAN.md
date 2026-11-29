@@ -115,6 +115,15 @@ migration or policy change is required for this fix. For hosted QA,
 use an isolated synthetic invitation and verify the email-to-browser handoff with
 Preview access already established.
 
+**Planner experience follow-up:** **Open my ministry plan** confirms the invitation.
+After sign-in, the planner sees either an **Invitation confirmed** card with a
+**Check again** action, the agreement and **Agree and start planning**, or the
+events and submission workspace. The signed-in page shows the ministry, the plan
+deadline, and the date range for events as separate information. The Help Center
+uses the new labels. Eight focused browser tests passed, including the invited
+planner’s transition from waiting to agreement without requesting a new link and a
+320px dark-mode accessibility check. The policy activation below is still a release step.
+
 ### Planner policy rollout
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`

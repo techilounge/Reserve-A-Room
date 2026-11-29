@@ -1,147 +1,156 @@
+import { AlertCircle, BookOpen, CalendarDays, LogOut, MailOpen } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 
+import { BrandLockup } from "@/components/brand/brand";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { PLANNER_BEARER_PATTERN } from "@/lib/calendar-planning/invitation-link";
 import { hashPlannerBearer } from "@/lib/calendar-planning/token";
-import { formatInstant, formatLongDate, type LocalDate } from "@/lib/datetime";
+import type { LocalDate } from "@/lib/datetime";
 import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { cn } from "@/lib/utils";
 
-import { acceptPlannerPolicies, signOutPlanner, submitPlannerPlan } from "./actions";
-import { EventForm, type PlannerCatalog, type PlannerEvent } from "./event-form";
+import { signOutPlanner } from "./actions";
 import { PlannerInvitationForm } from "./invitation-form";
+import { InvitationReturnHint, PlannerSupport, PlanningAgreement, PlanningAvailability, PlanningDates } from "./planner-access";
+import { type PlannerPortal, PlannerWorkspace } from "./planner-workspace";
 
-export const metadata: Metadata = { title: "Church calendar invitation", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Church Calendar Planning", robots: { index: false, follow: false } };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Context = { contact_name: string; ministry_name: string; cycle_name: string; start_date: LocalDate;
-  end_date: LocalDate; deadline: string; instructions: string | null; timezone: string };
+type Context = {
+  contact_name: string; ministry_name: string; cycle_name: string; start_date: LocalDate;
+  end_date: LocalDate; deadline: string; instructions: string | null; timezone: string;
+};
 type Policy = { enabled: boolean; accepted: boolean; privacy_version: string | null; terms_version: string | null };
-type Portal = PlannerCatalog & { status: string; revision: number; changes_requested_reason: string | null; events: PlannerEvent[] };
-function isReady(event: PlannerEvent) {
-  if (event.copied_date_review_required && event.copied_date_reviewed_version !== event.draft_version) return false;
-  const s = event.schedule;
-  if (!s?.start_date || !s.end_date) return false;
-  if (s.kind === "specific_dates" && (!event.dates.length || event.dates.some(date => !date.start_date || !date.end_date || (!s.all_day && (!date.start_time || !date.end_time))))) return false;
-  if (s.kind !== "specific_dates" && !s.all_day && (!s.start_time || !s.end_time)) return false;
-  if (s.kind !== "recurring") return true;
-  if (!s.interval_count) return false;
-  if (s.frequency === "weekly") return !!s.weekdays?.length;
-  if (s.frequency === "monthly_day") return !!s.day_of_month;
-  if (s.frequency === "monthly_nth_weekday") return s.weekday !== null && !!s.month_ordinals?.length;
-  if (s.frequency === "yearly_date") return !!s.day_of_month && !!s.month_of_year;
-  if (s.frequency === "yearly_nth_weekday") return s.weekday !== null && s.month_ordinal !== null && !!s.month_of_year;
-  return s.frequency === "daily" || s.frequency === "weekdays";
-}
+
+const planErrors: Record<string, string> = {
+  consent: "We couldn’t save your agreement. Review the documents and try again.",
+  submit: "We couldn’t submit your plan. Try again or contact the church office.",
+  save: "We couldn’t save that change. Try again or contact the church office.",
+  notready: "Complete the dates, times, and repeat details for each event before submitting your plan.",
+  copyreview: "Open each copied event, save its new dates, then confirm that you reviewed them before submitting.",
+  unavailableSelection: "A selected room, resource, or ministry is unavailable. Edit the event and remove that selection before submitting.",
+  stale: "This event changed or is no longer editable. Review the latest version before trying again.",
+  dst: "A selected local time does not exist because the clocks move forward. Change that time before submitting.",
+  occurrenceLimit: "An event cannot have more than 1,200 dates. Shorten its schedule before submitting.",
+  noOccurrences: "A repeating schedule has no dates in its selected range. Review the repeat settings.",
+  override: "To change the quantity for one date, first request that resource on the main event form. You can also remove the change for that date.",
+  signout: "We couldn’t sign you out. Please try again.",
+  invalid: "That invitation couldn’t be opened. You’re still signed in to the ministry plan shown below.",
+  unavailable: "We couldn’t check that invitation. You’re still signed in to the ministry plan shown below.",
+};
 
 export default async function PlannerInvitationPage({ params, searchParams }: {
   params: Promise<{ planId: string }>;
   searchParams: Promise<{ grant?: string; token?: string; error?: string; signedOut?: string; submitted?: string }>;
 }) {
-  const { planId } = await params;
-  const search = await searchParams;
+  const [{ planId }, search] = await Promise.all([params, searchParams]);
+  const planPath = `/calendar-plan/${planId}`;
   const validPlan = UUID.test(planId);
   const invitationGrant = validPlan && typeof search.grant === "string" && UUID.test(search.grant) ? search.grant : null;
   const legacyToken = typeof search.token === "string" && PLANNER_BEARER_PATTERN.test(search.token) ? search.token : undefined;
-  let context: Context | null = null;
-  let policy: Policy | null = null;
-  let policyReady = false;
-  let portal: Portal | null = null;
-  let conflictEvents: Set<string> | null = null;
   const session = (await cookies()).get("calendar_planner")?.value;
   const hasSession = validPlan && session && PLANNER_BEARER_PATTERN.test(session);
+  let context: Context | null = null;
+  let policyAccepted: boolean | null = null;
+  let portal: PlannerPortal | null = null;
+  let conflictEvents: Set<string> | null = null;
+  let loadFailed = false;
+
   if (hasSession && !invitationGrant && !search.token) {
-    const { data } = await createSupabaseServiceClient().rpc("calendar_planner_session_context", {
-      p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
-    });
-    context = data as Context | null;
+    const supabase = createSupabaseServiceClient();
+    const args = { p_plan_id: planId, p_session_hash: hashPlannerBearer(session) };
+    const sessionResult = await supabase.rpc("calendar_planner_session_context", args);
+    context = sessionResult.data as Context | null;
+    loadFailed = !!sessionResult.error;
     if (context) {
-      const { data: policyData } = await createSupabaseServiceClient().rpc("calendar_planner_policy_status", {
-        p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
-      });
-      policy = policyData as Policy | null;
-      policyReady = policy?.enabled === true && policy.privacy_version === LEGAL_DOCUMENT_VERSIONS.privacy
-        && policy.terms_version === LEGAL_DOCUMENT_VERSIONS.terms;
-      if (policyReady && policy?.accepted) {
-        const { data: portalData } = await createSupabaseServiceClient().rpc("calendar_planner_portal", {
-          p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
-        });
-        portal = portalData as Portal | null;
-        if (portal?.revision) {
-          const { data: conflicts } = await createSupabaseServiceClient().rpc("calendar_planner_conflicts", {
-            p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
-          });
-          if (conflicts) conflictEvents = new Set(conflicts.map(conflict => conflict.event_id));
+      const policyResult = await supabase.rpc("calendar_planner_policy_status", args);
+      loadFailed = !!policyResult.error;
+      const status = policyResult.data as Policy | null;
+      if (status?.enabled && status.privacy_version === LEGAL_DOCUMENT_VERSIONS.privacy && status.terms_version === LEGAL_DOCUMENT_VERSIONS.terms) {
+        policyAccepted = status.accepted;
+        if (policyAccepted) {
+          const portalResult = await supabase.rpc("calendar_planner_portal", args);
+          portal = portalResult.data as PlannerPortal | null;
+          loadFailed = !portal;
+          if (portal?.revision) {
+            const { data } = await supabase.rpc("calendar_planner_conflicts", args);
+            if (data) conflictEvents = new Set(data.map(conflict => conflict.event_id));
+          }
         }
       }
     }
   }
+
+  const error = typeof search.error === "string" && Object.hasOwn(planErrors, search.error) ? planErrors[search.error] : null;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 px-5 py-12">
-      <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Stonehill · Church calendar</p>
-      {invitationGrant ? <>
-        <h1 className="text-3xl font-semibold">Open your planning invitation</h1>
-        <PlannerInvitationForm plan={planId} grant={invitationGrant} legacyToken={legacyToken} />
-      </> : context ? <>
-        <h1 className="text-3xl font-semibold">{context.cycle_name}</h1>
-        <p>Welcome, {context.contact_name}. Your access is for <strong>{context.ministry_name}</strong>.</p>
-        <Link href={`/calendar-plan/${planId}/help`} className="w-fit text-sm font-medium underline underline-offset-4">Planner Help Center</Link>
-        <p>Calendar dates: {formatLongDate(context.start_date)} – {formatLongDate(context.end_date)}.</p>
-        <p>Planning deadline: {formatInstant(context.deadline, context.timezone)} ({context.timezone}).</p>
-        {context.instructions ? <p className="whitespace-pre-wrap">{context.instructions}</p> : null}
-        {!policyReady || !policy ? <p className="text-muted-foreground">The church office will share the planning form when it is ready.</p> :
-          !policy.accepted ? <form action={acceptPlannerPolicies} className="space-y-4">
-            <p>Before planning, please read the current <Link className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link className="underline" href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link>.</p>
-            <input type="hidden" name="plan" value={planId} />
-            <input type="hidden" name="privacyVersion" value={policy.privacy_version ?? ""} />
-            <input type="hidden" name="termsVersion" value={policy.terms_version ?? ""} />
-            <label className="flex gap-2"><input type="checkbox" name="accept" value="yes" required /> I agree to the Privacy Policy and Terms of Service.</label>
-            <Button type="submit">Continue to planning</Button>
-          </form> : portal ? <section className="space-y-4" aria-label="Your calendar plan">
-            <p>The church office must approve your requests before rooms and resources are reserved.</p>
-            <p>Plan status: {portal.status.replaceAll("_", " ")} {portal.revision ? `(submission ${portal.revision})` : ""}</p>
-            {portal.revision && conflictEvents === null ? <p role="alert">Review information is temporarily unavailable. Contact the church office if you need help.</p> : null}
-            <p>{portal.events.length} event(s) · {portal.events.filter(isReady).length} ready · {portal.events.filter(event => !isReady(event)).length} need attention</p>
-            {portal.changes_requested_reason ? <p>Changes requested: {portal.changes_requested_reason}</p> : null}
-            {search.submitted ? <p role="status">Your plan was submitted to the church office.</p> : null}
-            {portal.events.length ? <ul className="space-y-3">{portal.events.map(event => <li key={event.id}>
-              <details><summary>{event.title} · {event.reference_code} · {isReady(event) ? "Ready" : "Needs attention"}{event.copied_date_review_required && event.copied_date_reviewed_version !== event.draft_version ? " · Date needs confirmation" : ""} · {event.schedule.start_date ?? "Date needed"}{event.schedule.all_day ? " · All day" : event.schedule.kind === "specific_dates" ? " · Times vary" : ` ${event.schedule.start_time?.slice(0, 5) ?? ""}–${event.schedule.end_time?.slice(0, 5) ?? ""}`}</summary>
-                {conflictEvents?.has(event.id) ? <p>Some dates or requests need church office review. Contact the office for help.</p> : null}
-                <p>Requested rooms: {event.rooms.map(id => portal.rooms.find(room => room.id === id)?.name ?? "Unavailable room").join(", ") || "None"}</p>
-                <Link className="underline" href={`/calendar-plan/${planId}/occurrences/${event.id}`}>View dates and requests</Link>
-                {portal.status !== "submitted" ? <EventForm plan={planId} timezone={context.timezone} catalog={portal} event={event} /> : <p>Submitted for review.</p>}
-              </details>
-            </li>)}</ul> : <p>No events have been added.</p>}
-            {portal.status !== "submitted" ? <details><summary>Add an event</summary><EventForm plan={planId} timezone={context.timezone} catalog={portal} /></details> : null}
-            {portal.status !== "submitted" ? <form action={submitPlannerPlan} className="space-y-3">
+    <>
+      <header className="border-b bg-card">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
+          <BrandLockup subtitle="Stonehill SDA Church" />
+          <div className="flex flex-wrap items-center gap-1">
+            {context ? <Button asChild size="sm" variant="ghost">
+              <Link href={`${planPath}/help`}><BookOpen aria-hidden /> Planner Help Center</Link>
+            </Button> : null}
+            {!invitationGrant && hasSession ? <form action={signOutPlanner}>
               <input type="hidden" name="plan" value={planId} />
-              <label className="block">Message to the church office <textarea name="message" maxLength={2000} className="block w-full rounded border p-2" /></label>
-              {!portal.events.length ? <label className="flex gap-2"><input type="checkbox" name="confirmEmpty" value="yes" required /> Confirm this plan has no events.</label> : null}
-              <Button type="submit">Submit plan</Button>
+              <Button type="submit" size="sm" variant="ghost"><LogOut aria-hidden /> Sign out</Button>
             </form> : null}
-          </section> : <p role="alert">Planning is temporarily unavailable. Please try again.</p>}
-        {search.error === "consent" || search.error === "submit" || search.error === "save" ? <p role="alert">We could not complete that action. Please try again or contact the church office.</p> : null}
-        {search.error === "notready" ? <p role="alert">Complete the dates, times, and repeat details for each event before submitting your plan.</p> : null}
-        {search.error === "copyreview" ? <p role="alert">Open each copied event, save its new dates, then confirm that you reviewed them before submitting.</p> : null}
-        {search.error === "unavailableSelection" ? <p role="alert">A selected room, resource, or ministry is unavailable. Edit the event and remove that selection before submitting.</p> : null}
-        {search.error === "stale" ? <p role="alert">This event changed or is no longer editable. Review the latest version before trying again.</p> : null}
-        {search.error === "dst" ? <p role="alert">A selected local time does not exist because the clocks move forward. Change that time before submitting.</p> : null}
-        {search.error === "occurrenceLimit" ? <p role="alert">An event cannot have more than 1,200 dates. Shorten its schedule before submitting.</p> : null}
-        {search.error === "noOccurrences" ? <p role="alert">A repeating schedule has no dates in its selected range. Review the repeat settings.</p> : null}
-        {search.error === "override" ? <p role="alert">To change the quantity for one date, first request that resource on the main event form. You can also remove the change for that date.</p> : null}
-      </> : <>
-        <h1 className="text-3xl font-semibold">{search.signedOut ? "You are signed out" : "Planning access unavailable"}</h1>
-        {!search.signedOut ? <p>{search.error === "unavailable"
-          ? "We couldn’t check your invitation right now. Wait a few minutes, then reopen it from your email."
-          : "Planning may not be open yet, or this invitation may have expired or been replaced. Ask the church office to check whether planning is open and send you a new link if needed."}</p> : null}
-      </>}
-      {!invitationGrant && hasSession ? <form action={signOutPlanner}>
-        <input type="hidden" name="plan" value={planId} />
-        <Button type="submit" variant="outline">Sign out</Button>
-        {search.error === "signout" ? <p role="alert">We could not sign you out. Please try again.</p> : null}
-      </form> : null}
-    </main>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <main className={cn("mx-auto min-w-0 px-4 pt-7 pb-4 sm:px-6", context ? "max-w-6xl sm:pt-10" : "max-w-xl sm:pt-16")}>
+        {context ? <>
+          <section className="rounded-2xl border border-border bg-hero px-5 py-6 text-hero-foreground sm:px-8 sm:py-8">
+            <p className="mb-2 flex items-center gap-2 text-sm font-medium"><CalendarDays className="size-4 shrink-0 text-highlight" aria-hidden /> Church Calendar Planning</p>
+            <h1 className="break-words text-3xl font-semibold sm:text-4xl">{context.cycle_name}</h1>
+            <p className="mt-3 break-words">Welcome, {context.contact_name}. You’re planning for <strong>{context.ministry_name}</strong>.</p>
+          </section>
+          {error ? <p role="alert" className="mt-4 rounded-xl border border-danger-border bg-danger-soft p-4 text-sm text-danger-soft-foreground">{error}</p> : null}
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="min-w-0">
+              {portal ? <PlannerWorkspace plan={planId} portal={portal} timezone={context.timezone} conflictEvents={conflictEvents} submitted={search.submitted === "1"} />
+                : policyAccepted === false ? <PlanningAgreement plan={planId} />
+                : <PlanningAvailability path={planPath} unavailable={loadFailed} />}
+            </div>
+            <div className="min-w-0 space-y-4">
+              <PlanningDates start={context.start_date} end={context.end_date} deadline={context.deadline} timezone={context.timezone} />
+              {context.instructions ? <section aria-labelledby="planning-instructions" className="rounded-2xl border bg-card p-5 sm:p-6">
+                <h2 id="planning-instructions" className="text-lg font-semibold">Instructions from the church office</h2>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{context.instructions}</p>
+              </section> : null}
+            </div>
+          </div>
+        </> : (
+          <section className="space-y-5 rounded-2xl border border-t-4 border-t-highlight bg-card p-5 shadow-sm sm:p-8" aria-labelledby="invitation-heading">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              {invitationGrant || search.signedOut ? <MailOpen aria-hidden /> : <AlertCircle aria-hidden />}
+            </div>
+            {invitationGrant ? <>
+              <h1 id="invitation-heading" className="text-2xl font-semibold sm:text-3xl">Open your planning invitation</h1>
+              <p className="text-muted-foreground">Use this private invitation to sign in to your ministry’s Church Calendar plan.</p>
+              <PlannerInvitationForm plan={planId} grant={invitationGrant} legacyToken={legacyToken} />
+            </> : search.signedOut ? <>
+              <h1 id="invitation-heading" className="text-2xl font-semibold sm:text-3xl">You are signed out</h1>
+              <InvitationReturnHint />
+              <Button asChild size="lg" variant="outline"><Link href="/calendar">View the Church Calendar</Link></Button>
+            </> : <>
+              <h1 id="invitation-heading" className="text-2xl font-semibold sm:text-3xl">Planning access unavailable</h1>
+              <p className="text-muted-foreground">{search.error === "unavailable" || loadFailed
+                ? "We couldn’t check your planning access right now. Wait a few minutes, then reopen the link from your email."
+                : "Planning may not be open yet, or your invitation may have expired or been replaced."}</p>
+              <InvitationReturnHint />
+              {search.error === "unavailable" || loadFailed ? null : <p className="text-sm text-muted-foreground">If you’re using the latest link, ask the church office to check whether planning is open.</p>}
+            </>}
+          </section>
+        )}
+        {!context || portal || policyAccepted === false ? <PlannerSupport /> : null}
+      </main>
+    </>
   );
 }

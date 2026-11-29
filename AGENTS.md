@@ -341,6 +341,16 @@ Verification completed for that fix before commit:
   and a production-mode build with seven focused Chromium tests passed. The next
   release check is an isolated email-to-browser test on
   the hosted review build, including request and analytics log redaction.
+- **Planner experience follow-up:** The private planner route now uses a branded
+  invitation page with a named action and separate states for confirmed access, an
+  unavailable form, and the agreement. Signed-in planners can check for availability
+  again without replacing an invitation. The workspace groups events, review and
+  submission, and shows the deadline separately from the event dates. The existing
+  invitation exchange and versioned policy checks still govern access. No migration
+  is required. Typecheck, lint, 258 unit tests, 217 database tests, an isolated
+  production-mode build, and all eight targeted Chromium tests passed. The waiting
+  state passed an accessibility scan with no horizontal overflow at 320px in dark
+  mode. Use the existing review branch for the preview deployment.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

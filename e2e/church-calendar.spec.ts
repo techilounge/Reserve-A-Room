@@ -92,24 +92,45 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await invitation.getByRole("button", { name: "Send invitation" }).click();
     await expect(cycle.getByText("Approval Planner")).toBeVisible();
     const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=approval-planner%40example.org`)).json() as { plan: string; grant: string; token: string };
-    expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }) })).ok).toBe(true);
+    const setPlanningFormEnabled = async (enabled: boolean) => {
+      expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) })).ok).toBe(true);
+    };
+    await setPlanningFormEnabled(false);
     const invitationUrl = plannerInvitationUrl(new URL(page.url()).origin, details.plan, details.grant, details.token);
     const incompleteUrl = invitationUrl.split("#")[0];
     await planner.goto(incompleteUrl);
     await expect(planner.getByRole("alert").filter({ hasText: "This invitation link is incomplete." })).toBeVisible();
     await planner.goto(invitationUrl);
-    await expect(planner.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+    await expect(planner.getByRole("button", { name: "Open my ministry plan", exact: true })).toBeVisible();
     expect((await visitor.cookies()).some(cookie => cookie.name === "calendar_planner")).toBe(false);
-    await planner.getByRole("button", { name: "Continue", exact: true }).click();
+    await planner.getByRole("button", { name: "Open my ministry plan", exact: true }).click();
     await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
     await expect(planner.getByText(/Planning may not be open yet/)).toBeVisible();
     expect((await visitor.cookies()).some(cookie => cookie.name === "calendar_planner")).toBe(false);
     await cycle.getByRole("button", { name: "Open cycle" }).click();
     await expect(cycle.getByText(/Status: open/)).toBeVisible();
     await planner.goto(invitationUrl);
-    await planner.getByRole("button", { name: "Continue" }).click();
-    await expect(planner.locator('input[name="privacyVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.privacy);
+    await planner.getByRole("button", { name: "Open my ministry plan" }).click();
+    await expect(planner.getByRole("heading", { name: "The planning form isn’t available yet" })).toBeVisible();
+    await expect(planner.getByText("Invitation confirmed", { exact: true })).toBeVisible();
+    await expect(planner.getByRole("link", { name: "Planner Help Center" })).toBeVisible();
+    await expect(planner.getByRole("link", { name: "Contact the church office" })).toHaveAttribute("href", /^(mailto:|https:\/\/)/);
+    await expect(planner.getByRole("button", { name: "Agree and start planning" })).toHaveCount(0);
+    await expect(planner.getByRole("heading", { name: "Your events" })).toHaveCount(0);
     await expect(planner).toHaveURL(new URL(`/calendar-plan/${details.plan}`, invitationUrl).href);
+    await planner.setViewportSize({ width: 320, height: 740 });
+    await planner.getByRole("button", { name: "Change color theme" }).click();
+    await planner.getByRole("menuitem", { name: "Dark" }).click();
+    await expect(planner.locator("html")).toHaveClass(/dark/);
+    expect(await planner.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect((await new AxeBuilder({ page: planner }).analyze()).violations).toEqual([]);
+    await planner.getByRole("button", { name: "Change color theme" }).click();
+    await planner.getByRole("menuitem", { name: "Light" }).click();
+    await planner.setViewportSize({ width: 390, height: 844 });
+    await setPlanningFormEnabled(true);
+    await planner.getByRole("button", { name: "Check again" }).click();
+    await expect(planner.getByRole("heading", { name: "Before you start planning" })).toBeVisible();
+    await expect(planner.locator('input[name="privacyVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.privacy);
     await expect(planner.locator('input[name="termsVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.terms);
     for (const path of ["/privacy", "/terms"]) {
       const document = await planner.request.get(path);
@@ -117,7 +138,8 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
       expect(await document.text()).toContain("Church Calendar Planning");
     }
     await planner.getByRole("checkbox", { name: /I agree to the Privacy Policy/ }).check();
-    await planner.getByRole("button", { name: "Continue to planning" }).click();
+    await planner.getByRole("button", { name: "Agree and start planning" }).click();
+    await expect(planner.getByRole("heading", { name: "Your events" })).toBeVisible();
     await planner.getByRole("link", { name: "Planner Help Center" }).click();
     await planner.getByRole("link", { name: /^Submit a public event for approval/ }).click();
     await expect(planner.getByRole("heading", { name: "Choose who can see it" })).toBeVisible();
@@ -388,7 +410,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   expect(response?.headers()["cache-control"]).toContain("no-store");
   await expect(planner.getByRole("heading", { name: "Open your planning invitation" })).toBeVisible();
   await planner.reload(); // GET alone must not consume the invitation.
-  await planner.getByRole("button", { name: "Continue" }).click();
+  await planner.getByRole("button", { name: "Open my ministry plan" }).click();
   await expect(planner).toHaveURL(new RegExp(`/calendar-plan/${details.plan}$`));
   const sessionCookie = (await visitor.cookies()).find((cookie) => cookie.name === "calendar_planner");
   expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: `/calendar-plan/${details.plan}` });
@@ -401,18 +423,18 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await planner.reload();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   await planner.goto(invitationUrl);
-  await planner.getByRole("button", { name: "Continue" }).click();
+  await planner.getByRole("button", { name: "Open my ministry plan" }).click();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   const replacement = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=calendar-alice%40example.org`)).json() as { plan: string; grant: string; token: string };
   const replacementUrl = `/calendar-plan/${replacement.plan}?grant=${replacement.grant}&token=${replacement.token}`;
   await planner.goto(replacementUrl);
-  await planner.getByRole("button", { name: "Continue" }).click();
+  await planner.getByRole("button", { name: "Open my ministry plan" }).click();
   await expect(planner.getByText(/Welcome, Alice Example/)).toBeVisible();
   try {
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }) })).ok).toBe(true);
     await planner.reload();
     await planner.getByRole("checkbox", { name: /I agree to the Privacy Policy/ }).check();
-    await planner.getByRole("button", { name: "Continue to planning" }).click();
+    await planner.getByRole("button", { name: "Agree and start planning" }).click();
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText: "Add an event" });
     await editor.getByLabel("Event title").fill("Planning browser test");
@@ -598,7 +620,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await expect(planner.getByRole("heading", { name: "You are signed out" })).toBeVisible();
   expect((await visitor.cookies()).some((cookie) => cookie.name === "calendar_planner")).toBe(false);
   await planner.goto(replacementUrl);
-  await planner.getByRole("button", { name: "Continue" }).click();
+  await planner.getByRole("button", { name: "Open my ministry plan" }).click();
   await expect(planner.getByText(/Welcome, Alice Example/)).toBeVisible();
   await cycle.getByRole("button", { name: "Remove ministry from cycle" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove ministry from cycle" }).click();
@@ -610,7 +632,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await expect(cycle.getByText("Alice Example")).toBeVisible();
   await expect(cycle.getByText(/calendar-alice@example.org · Revoked/)).toBeVisible();
   await planner.goto(replacementUrl);
-  await planner.getByRole("button", { name: "Continue" }).click();
+  await planner.getByRole("button", { name: "Open my ministry plan" }).click();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   const audit = await staff.newPage();
   await audit.goto("/admin/audit?entity=calendar_plan");
