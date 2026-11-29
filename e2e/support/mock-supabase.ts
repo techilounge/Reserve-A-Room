@@ -16,6 +16,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 
+import { LEGAL_DOCUMENT_VERSIONS } from "../../src/lib/legal.ts";
 import { createRoom, createTestDb, insertReservation, localTime, roomId } from "../../supabase/tests/support/db.ts";
 
 import { PENDING_INVITEE, TEST_ACCOUNTS, TEST_JWT_SECRET, TEST_PASSWORD, TEST_SERVICE_KEY } from "./accounts.ts";
@@ -179,7 +180,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/qa/calendar-legal" && req.method === "POST") {
       const { enabled } = await readBody(req) as { enabled?: boolean };
-      await db.query("update private.calendar_planner_policies set enabled = $1, privacy_version = 'test-privacy', terms_version = 'test-terms'", [enabled === true]);
+      await db.query("update private.calendar_planner_policies set enabled = $1, privacy_version = $2, terms_version = $3", [
+        enabled === true, LEGAL_DOCUMENT_VERSIONS.privacy, LEGAL_DOCUMENT_VERSIONS.terms,
+      ]);
       return send(200, { ok: true });
     }
     // --- auth ---
@@ -299,6 +302,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && rpc) {
       let body = "";
       for await (const chunk of req) body += chunk;
+      if (rpc[1] === "calendar_list_conflicts") {
+        const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        return send(200, await jsonAs(req, `select coalesce(jsonb_agg(to_jsonb(t) order by classification, starts_at, fingerprint), '[]') as j
+          from (select * from public.calendar_list_conflicts() order by classification, starts_at, fingerprint limit $1 offset $2) t`, [limit, offset]));
+      }
       const args = JSON.parse(body || "{}") as Record<string, unknown>;
       const names = Object.keys(args);
       const argList = names.map((n, i) => `${n} => $${i + 1}`).join(", ");

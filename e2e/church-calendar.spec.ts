@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { LEGAL_DOCUMENT_VERSIONS } from "../src/lib/legal";
 import { TEST_ACCOUNTS } from "./support/accounts";
 import { signInAs } from "./support/helpers";
 
@@ -40,6 +41,13 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     expect((await fetch(`${mockUrl}/qa/calendar-legal`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }) })).ok).toBe(true);
     await planner.goto(`/calendar-plan/${details.plan}?grant=${details.grant}&token=${details.token}`);
     await planner.getByRole("button", { name: "Continue" }).click();
+    await expect(planner.locator('input[name="privacyVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.privacy);
+    await expect(planner.locator('input[name="termsVersion"]')).toHaveValue(LEGAL_DOCUMENT_VERSIONS.terms);
+    for (const path of ["/privacy", "/terms"]) {
+      const document = await planner.request.get(path);
+      expect(document.ok()).toBe(true);
+      expect(await document.text()).toContain("Church Calendar Planning");
+    }
     await planner.getByRole("checkbox", { name: /I agree to the Privacy Policy/ }).check();
     await planner.getByRole("button", { name: "Continue to planning" }).click();
     await planner.getByText("Add an event").click();
@@ -404,6 +412,19 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await editor.getByRole("checkbox", { name: "All-day event" }).check();
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/All day test · CAL-.*All day/)).toBeVisible();
+    await planner.getByText("Add an event").click();
+    await editor.getByLabel("Event title").fill("Conflict pagination test");
+    await editor.getByLabel("Estimated attendance").fill("150");
+    await editor.getByLabel("Schedule type").selectOption("recurring");
+    await editor.getByLabel("Frequency").selectOption("daily");
+    await editor.getByLabel("Repeat interval").fill("1");
+    await editor.getByRole("checkbox", { name: "All-day event" }).uncheck();
+    await editor.getByLabel("Start date", { exact: true }).first().fill(new Date(now + 140 * 86400000).toISOString().slice(0, 10));
+    await editor.getByLabel("End date (same as start for one day)").fill(new Date(now + 165 * 86400000).toISOString().slice(0, 10));
+    await editor.getByLabel("Start time", { exact: true }).fill("14:00");
+    await editor.getByLabel("End time", { exact: true }).fill("15:00");
+    await editor.getByRole("button", { name: "Save event" }).click();
+    await expect(planner.getByText(/Conflict pagination test · CAL-/)).toBeVisible();
     await planner.getByRole("button", { name: "Submit plan" }).click();
     await expect(planner.getByRole("status")).toContainText("submitted");
     const conflictPage = await staff.newPage();
@@ -416,6 +437,19 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await warning.getByRole("button", { name: "Acknowledge warning" }).click();
     await expect(conflictPage.getByRole("status")).toContainText("Decision recorded");
     await expect(warning.getByRole("button", { name: "Update acknowledgment" })).toBeVisible();
+    const conflictPagination = conflictPage.getByRole("navigation", { name: "Conflict results pages" });
+    await expect(conflictPage.locator("ol > li")).toHaveCount(25);
+    const firstPageWarnings = await conflictPage.locator('input[name="fingerprint"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+    await conflictPagination.getByRole("link", { name: "Next" }).click();
+    await expect(conflictPagination.getByText("Page 2")).toBeVisible();
+    const laterWarning = conflictPage.getByRole("listitem").filter({ hasText: "Conflict pagination test" }).first();
+    expect(firstPageWarnings).not.toContain(await laterWarning.locator('input[name="fingerprint"]').inputValue());
+    await laterWarning.getByLabel("Acknowledgment reason").fill("Discussed the later occurrence");
+    await laterWarning.getByRole("button", { name: "Acknowledge warning" }).click();
+    await expect(conflictPagination.getByText("Page 2")).toBeVisible();
+    await expect(laterWarning.getByRole("button", { name: "Update acknowledgment" })).toBeVisible();
+    await conflictPagination.getByRole("link", { name: "Previous" }).click();
+    await expect(conflictPagination.getByText("Page 1")).toBeVisible();
     await conflictPage.close();
     const submissions = await staff.newPage();
     await submissions.goto("/admin/calendar-submissions");

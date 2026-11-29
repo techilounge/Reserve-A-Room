@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { hashPlannerBearer } from "@/lib/calendar-planning/token";
 import { formatInstant, formatLongDate, type LocalDate } from "@/lib/datetime";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 import { acceptPlannerPolicies, openPlannerInvitation, signOutPlanner, submitPlannerPlan } from "./actions";
@@ -43,6 +44,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
   const validPlan = UUID.test(planId);
   let context: Context | null = null;
   let policy: Policy | null = null;
+  let policyReady = false;
   let portal: Portal | null = null;
   let conflictEvents: Set<string> | null = null;
   const session = (await cookies()).get("calendar_planner")?.value;
@@ -56,7 +58,9 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
         p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
       });
       policy = policyData as Policy | null;
-      if (policy?.enabled && policy.accepted) {
+      policyReady = policy?.enabled === true && policy.privacy_version === LEGAL_DOCUMENT_VERSIONS.privacy
+        && policy.terms_version === LEGAL_DOCUMENT_VERSIONS.terms;
+      if (policyReady && policy?.accepted) {
         const { data: portalData } = await createSupabaseServiceClient().rpc("calendar_planner_portal", {
           p_plan_id: planId, p_session_hash: hashPlannerBearer(session),
         });
@@ -89,7 +93,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
         <p>Calendar dates: {formatLongDate(context.start_date)} – {formatLongDate(context.end_date)}.</p>
         <p>Planning deadline: {formatInstant(context.deadline, context.timezone)} ({context.timezone}).</p>
         {context.instructions ? <p className="whitespace-pre-wrap">{context.instructions}</p> : null}
-        {!policy?.enabled ? <p className="text-muted-foreground">The church office will share the planning form when it is ready.</p> :
+        {!policyReady || !policy ? <p className="text-muted-foreground">The church office will share the planning form when it is ready.</p> :
           !policy.accepted ? <form action={acceptPlannerPolicies} className="space-y-4">
             <p>Before planning, please read the current <Link className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link className="underline" href="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link>.</p>
             <input type="hidden" name="plan" value={planId} />

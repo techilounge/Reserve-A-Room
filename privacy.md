@@ -5,8 +5,9 @@
 4301 Kelly Ln  
 Pflugerville, TX 78660
 
-**Effective Date:** 09/25/2026  
-**Last Updated:**  09/25/2026
+**Effective Date:** 11/29/2026
+
+**Last Updated:** 11/29/2026
 
 ## **1\. Introduction**
 
@@ -53,6 +54,29 @@ We may also maintain information related to the status and administration of you
 * Date and time the reservation was created or modified
 
 Please do not include sensitive personal information in the purpose, notes, or other free-text fields unless it is necessary for your reservation.
+
+### **Church Calendar Planning**
+
+When a ministry participates in church calendar planning, we may collect the
+name, email address, telephone number, ministry affiliation, and planning
+access activity of the people authorized to prepare its plan. We may also
+collect proposed event information, descriptions intended for publication,
+internal planning notes, contact details, expected attendance, locations,
+online meeting links, requested rooms and resources, and submission and
+review history.
+
+Church administrators use this information to coordinate and review proposed
+events, communicate with planners, maintain an audit history, and administer
+access. Authorized planning contacts and church staff may see information
+needed for those purposes. Information explicitly designated for publication
+may later be shared through the church calendar if the church approves it.
+Providers that host, secure, or deliver the service may process information
+on the church's behalf. A room or resource request does not itself make the
+information public or guarantee availability.
+
+The church retains planning and audit information under its applicable
+records practices. Contact the church office for questions about a planning
+record or access to it.
 
 ---
 

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { hashPlannerBearer, newPlannerSession } from "@/lib/calendar-planning/token";
 import { scheduleSystemEmailDelivery } from "@/lib/email/schedule";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal";
 import { clientIp } from "@/lib/security/request";
 import { rateLimitKey } from "@/lib/security/rate-limit";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -63,11 +64,15 @@ async function plannerCredentials(form: FormData) {
 
 export async function acceptPlannerPolicies(form: FormData) {
   const { plan, hash } = await plannerCredentials(form);
-  if (form.get("accept") !== "yes") redirect(`/calendar-plan/${plan}?error=consent`);
+  const privacyVersion = form.get("privacyVersion");
+  const termsVersion = form.get("termsVersion");
+  if (form.get("accept") !== "yes" || privacyVersion !== LEGAL_DOCUMENT_VERSIONS.privacy || termsVersion !== LEGAL_DOCUMENT_VERSIONS.terms) {
+    redirect(`/calendar-plan/${plan}?error=consent`);
+  }
   const { error } = await createSupabaseServiceClient().rpc("calendar_accept_planner_policies", {
     p_plan_id: plan, p_session_hash: hash,
-    p_privacy_version: String(form.get("privacyVersion") ?? ""),
-    p_terms_version: String(form.get("termsVersion") ?? ""),
+    p_privacy_version: privacyVersion,
+    p_terms_version: termsVersion,
   });
   if (error) redirect(`/calendar-plan/${plan}?error=consent`);
   redirect(`/calendar-plan/${plan}`);

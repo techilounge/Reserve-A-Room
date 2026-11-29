@@ -230,8 +230,10 @@ Verification completed for that fix before commit:
   Only after discovery justifies the design, implement isolated staging/dry-run mapping,
   durable idempotent outbox, bounded retries, visibility and audit. No live WordPress
   writes or automatic publishing. Stop for owner/reviewer approval before Phase 11.
-  No merge, hosted migration or production deployment. Real calendar-client and email
-  delivery checks, conflict-scale profiling and hosted-runtime checks remain release gates.
+  The owner authorized the live Supabase migration on 2026-11-29. Production
+  application deployment and merge remain separate release decisions. Real
+  calendar-client and email delivery checks, conflict-scale profiling and hosted-runtime
+  checks beyond the smoke tests below remain release gates.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring
@@ -267,6 +269,33 @@ Verification completed for that fix before commit:
   tests, production-mode build and all 121 Playwright tests passed. Native PostgreSQL
   read-committed public room approval and competing sync claims passed. Phase 10
   is ready for owner/reviewer approval on the calendar review branch.
+- **Live database rollout — 2026-11-29:** Applied all 29 Church Calendar migrations
+  through `20261129100000` from `9f8749c` via the authenticated Supabase SQL editor
+  after the CLI returned 403. The exact atomic batch passed a native PostgreSQL
+  rehearsal. The hosted ledger now has 53 entries, and a post-commit checksum matched
+  all 53 existing bookings. The live admin calendar rendered reservations. The Vercel
+  preview Church Calendar rendered its empty state and its public JSON returned
+  version 1 with zero events. The migration created zero calendar-linked bookings and
+  queued zero calendar emails. Production still serves `main` at `1f287ee`.
+- Preview and Production share this database. Calendar approvals and planner invitations
+  in Preview can affect live room availability and queue live emails. The production
+  email worker on `1f287ee` does not recognize the new calendar email types, so verify
+  the complete workflow in isolation before testing with live approvals or invitations.
+- **Production app preflight — 2026-11-29:** Vercel Preview succeeded for `9f8749c`.
+  Typecheck, lint, 258 unit tests, 217 database tests, the production-mode build and
+  six focused Chromium checks passed. An isolated PostgreSQL benchmark evaluated
+  2,880 synthetic submitted occurrences and returned 5,472 conflict records in
+  2.96–3.48 seconds. The conflicts page requests one unpaginated RPC result, so
+  check completeness under the Data API row limit before release.
+- The owner confirmed both planner Privacy Policy and Terms additions are approved
+  effective November 29, 2026. The review branch uses `2026-11-29` for both documents
+  and checks that the planner acknowledgment matches the published versions. The
+  Conflict Center pages the existing staff read and retains the page after decisions.
+- Vercel lists no `CALENDAR_PLAN_LINK_SECRET` in the project or shared variables.
+  The calendar branch stays in Preview pending release review, configuration and
+  the remaining runtime verifications. The approved planner version still needs
+  live activation after the matching legal pages are deployed using the procedure
+  in `docs/CHURCH_CALENDAR_IMPLEMENTATION_PLAN.md#planner-policy-rollout`.
 
 ## Church Calendar Phase 9 checkpoint — historical
 

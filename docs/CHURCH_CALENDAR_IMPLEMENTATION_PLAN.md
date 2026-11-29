@@ -7,7 +7,8 @@ without skips, and nine real PostgreSQL public-approval races; Vercel succeeded.
 Phase 10 is authorized for the WordPress foundation only: discovery first, then
 provider-justified append-only sync metadata, mapping, durable bounded outbox and
 staging/dry-run tests. No live publishing. Stop for owner/reviewer approval before
-Phase 11, migrations/import/reconciliation, production deployment or merge.
+Phase 11, import/reconciliation, production deployment or merge. The owner separately
+authorized the live database migrations on 2026-11-29.
 Representative calendar-client checks, real provider email, conflict-engine profiling
 and hosted runtime verification remain release gates.
 
@@ -39,6 +40,56 @@ Local verification passed typecheck, lint, 258 unit tests, 217 database tests,
 the production-mode build, 121/121 Playwright tests, and the native PostgreSQL
 public room approval and competing sync-claim checks at read committed.
 
+**Live database rollout — 2026-11-29:** All 29 Church Calendar migrations from
+`9f8749c` through `20261129100000` were applied in a single transaction through the
+authenticated Supabase SQL editor after the CLI returned 403. The exact batch passed
+a native PostgreSQL rehearsal. The live ledger contains 53 entries. All 53 existing
+bookings matched the pre-migration checksum, and the production admin calendar
+rendered reservations. The Vercel preview Church Calendar and public JSON feed
+loaded with zero public events. Zero bookings were linked to church events, and zero
+calendar emails were queued by the migration. The production application is still at
+`1f287ee`. Because the two deployments share Supabase, approvals and invitations in
+Preview can affect live bookings or enqueue real emails that the current production
+worker cannot render.
+
+**Production app preflight — 2026-11-29:** Vercel Preview succeeded for `9f8749c`.
+Typecheck, lint, 258 unit tests, 217 database tests, a production-mode build and six
+focused Chromium tests passed. A local PostgreSQL benchmark returned 5,472 conflict
+records from 2,880 synthetic occurrences in 2.96–3.48 seconds. The conflict review
+screen requests one unpaginated RPC response. Verify completeness at the hosted
+Data API row limit. Vercel has no configured planner invitation secret in its project
+or shared variables. Production application rollout awaits release review, production
+configuration and the remaining runtime verifications.
+
+**Release follow-up — 2026-11-29:** The owner confirmed approval of both planner
+additions in `docs/CHURCH_CALENDAR_LEGAL_DRAFT.md`, effective November 29, 2026.
+`/privacy` and `/terms` use that wording and `2026-11-29` for new guest and planner
+acceptance records. The planner form checks that the enabled policy versions match
+the published documents before showing or processing the acknowledgment. The Conflict
+Center requests 25 ordered results plus one look-ahead row from the existing staff
+RPC and returns to the same page after a decision. No schema change is required.
+
+### Planner policy rollout
+
+After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
+in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve
+the approved planner wording and effective date. Then enable the planner policy in
+the live Supabase project with a privileged SQL session before inviting planners.
+
+```sql
+update private.calendar_planner_policies
+set enabled = true,
+    privacy_version = '2026-11-29',
+    terms_version = '2026-11-29'
+where id
+returning enabled, privacy_version, terms_version;
+```
+
+Check that the update returns one enabled row with both expected versions. The portal
+requires the current acknowledgment per invitation grant. Existing acceptance
+records retain their original versions. Disable the planner policy if the app
+deployment is rolled back to a version serving earlier documents.
+
 **Phase 9 review follow-up:** the reviewer technically approved `9b3989ceb78567acaa7dfbb3a127acb0a49b040d`;
 the owner approved minimal cancellation notices, including public-to-internal
 transitions. Final Phase 9 approval and Phase 10 authorization have since been granted.
@@ -51,18 +102,19 @@ Normal public pages omit withdrawals. Retention is the later of 90 days after
 withdrawal and 30 days after the last public end. Republishing supersedes a tombstone
 with a higher sequence. Previously public identities unknown at migration time are
 not guessed; existing currently public commitments are initialized. Exact-SHA
-quality gates and review are complete. No hosted migrations, production deployment,
-merge or live WordPress publishing is authorized.
+quality gates and review are complete. Hosted migration status is recorded above.
+Production deployment, merge and live WordPress publishing remain outside this phase.
 
-**Current authorization:** Phase 8 is **approved** at
+**Historical authorization:** Phase 8 is **approved** at
 `f1af1276cd34896d90eab71d8b9426d14d296e86`. Exact-SHA typecheck, lint,
 245 unit tests, 215 database tests, production build and 119/119 Playwright tests
 passed without skips; Vercel passed. **Phase 9 is authorized** for an accessible
 public calendar and privacy-safe ICS/JSON feeds of approved public commitments,
 stable identities, timezone/all-day correctness and caching. The owner has approved
 the cancellation behavior and retention described above.
-Do not merge, deploy production or apply hosted migrations. Real-provider email checks and conflict-engine scale profiling remain
-pre-release requirements.
+Phase 9 review excluded merge, production deployment and hosted migrations.
+Real-provider email checks and conflict-engine scale profiling remain pre-release
+requirements.
 
 **Phase 9 implementation for review:** `20261114100000_calendar_public_feed.sql`
 adds anonymous allowlisted reads over current approved public commitments. The

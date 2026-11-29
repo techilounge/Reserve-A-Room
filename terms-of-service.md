@@ -5,8 +5,9 @@
 4301 Kelly Ln  
 Pflugerville, TX 78660
 
-**Effective Date:**09/25/2026  
-**Last Updated:** 09/25/2026
+**Effective Date:** 11/29/2026
+
+**Last Updated:** 11/29/2026
 
 ## **1\. Agreement to These Terms**
 
@@ -25,6 +26,21 @@ Reserve-A-Room allows church members, ministry representatives, guests, administ
 Reserve-A-Room is a scheduling and facility-management tool.
 
 Submitting or receiving confirmation of a reservation does not create a lease, tenancy, property interest, or rental relationship unless Stonehill separately enters into a written agreement stating otherwise.
+
+### **Church Calendar Planning**
+
+Planning invitations are intended for the named recipient. Keep invitation
+links private, use only access granted to you, and sign out on shared devices.
+Contact the church office if you believe your link was shared or compromised.
+
+Submit accurate information and only information you are authorized to share.
+Do not include sensitive personal information in event descriptions or notes
+unless the church has specifically requested it. Identify material intended
+for public display carefully. A proposed event, room, or resource is a request
+and is not confirmed until the church communicates approval.
+
+The church may request corrections, change the planning process, or restrict
+access when needed to administer the calendar.
 
 ---
 

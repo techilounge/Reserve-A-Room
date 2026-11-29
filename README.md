@@ -16,7 +16,8 @@ Production: https://reservearoom.stonehillchurch.org
   indicators are optional. Calendar-created room holds appear with their event, not
   twice in the room layer. Super Admins manage cycles, invitations and resources at
   `/admin/church-calendar/setup`. The existing `/admin/calendar` is **Room Schedule**.
-  These Church Calendar changes are on the review branch and are not deployed.
+  The **Conflict Center** shows 25 results at a time and keeps the current page when
+  staff record a decision. The Church Calendar application is on the review branch.
 - The review-branch **Planning Dashboard** shows ministry progress and conflicts.
   Due reminders use the branded email outbox; Super Admins can queue them manually.
   Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
@@ -165,10 +166,11 @@ Phase 2 adds the invitation-scoped planning portal, draft events and schedules,
 requested rooms and resources, immutable submission revisions, and the staff
 `/admin/calendar-submissions` list. Requests are proposals: they do not create
 reservations or allocate resources. Planners can sign out on shared computers.
-The planner policy gate defaults to disabled; the proposed text in
-`docs/CHURCH_CALENDAR_LEGAL_DRAFT.md` is for owner/legal review only. Do not
-enable the gate or publish revised terms until they have been approved. Phase 2
-is for branch review and must not be deployed to production yet.
+The planner policy gate defaults to disabled. The church approved the planner additions
+to the Privacy Policy and Terms of Service effective November 29, 2026. Enable the
+planner policy using the matching published versions during the reviewed release.
+The [rollout instructions](docs/CHURCH_CALENDAR_IMPLEMENTATION_PLAN.md#planner-policy-rollout)
+describe the required configuration and verification.
 Selected dates can have individual start and end dates and times, and all-day
 events do not require times. When staff request changes, planners can withdraw a
 previously submitted event from the next revision; the earlier submission is retained.

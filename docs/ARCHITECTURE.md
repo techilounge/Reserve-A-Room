@@ -86,6 +86,12 @@ setup and cleanup, while the calendar continues to display event times. Conflict
 lookup includes the adjacent 24 elapsed hours because setup and cleanup can each
 extend that far beyond an event. The conflict engine still needs scale profiling.
 
+The Conflict Center orders staff results by severity, start time and fingerprint.
+PostgREST returns a range of 26 for each 25-row page so the extra row can identify the
+next page. The range bounds the API response while approvals continue to use the full
+conflict engine and verify the current fingerprint. Recording or updating a decision
+returns staff to the same page.
+
 Stonehill Seventh-day Adventist Church · `https://reservearoom.stonehillchurch.org`
 
 This document started as the Phase 0 architecture plan. It records the decisions every later
