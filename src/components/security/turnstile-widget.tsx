@@ -99,12 +99,12 @@ export function TurnstileWidget({
 
   const failureMessage =
     failure?.code === "110200"
-      ? "Verification is not authorized for this website. Please contact the church office."
+      ? "The security check isn’t working on this page. Please contact the church office."
       : failure?.code === "200500"
-        ? "Your browser or network blocked the verification frame. Pause content blockers for this site and try again."
+        ? "Your browser may be blocking the security check. If you use an ad blocker, pause it for this site and try again."
         : failure?.kind === "timeout"
-          ? "The verification timed out. Please try it again."
-          : "The verification service couldn't connect. Check your connection or content blocker, then try again.";
+          ? "The security check took too long. Please try again."
+          : "We couldn’t start the security check. Check your internet connection and try again.";
 
   return (
     <div className="flex flex-col gap-2">
@@ -113,7 +113,7 @@ export function TurnstileWidget({
         <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger-soft-foreground">
           <p>
             {failureMessage}
-            {failure.code ? <span className="ml-1 text-xs opacity-80">(Cloudflare code {failure.code})</span> : null}
+            {failure.code ? <span className="ml-1 text-xs opacity-80">(Help code {failure.code})</span> : null}
           </p>
           <Button
             type="button"
@@ -124,7 +124,7 @@ export function TurnstileWidget({
               setAttempt((value) => value + 1);
             }}
           >
-            Retry verification
+            Try security check again
           </Button>
         </div>
       ) : null}

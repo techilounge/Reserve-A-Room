@@ -124,7 +124,7 @@ export default async function ReservationSeriesPage({ params, searchParams }: Pa
           </ul>
         ) : (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock3 className="size-4" aria-hidden /> No skipped dates or materialization errors.
+            <Clock3 className="size-4" aria-hidden /> There are no skipped dates or booking problems to review.
           </p>
         )}
       </section>

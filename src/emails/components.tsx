@@ -56,7 +56,7 @@ export function EmailLayout({
         <Container style={{ maxWidth: 600, width: "100%", margin: "0 auto" }}>
           <Section style={{ backgroundColor: colors.navy, borderRadius: "12px 12px 0 0", padding: "24px 22px" }}>
             <Img
-              src={`${data.appUrl}/branding/stonehill-logo-dark.png`}
+              src={data.logoUrl ?? `${data.appUrl}/branding/stonehill-logo-dark.png`}
               alt={`${data.appName} — ${data.churchName}`}
               width={240}
               height={67}

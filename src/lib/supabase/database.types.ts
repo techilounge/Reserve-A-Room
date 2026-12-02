@@ -147,6 +147,1521 @@ export type Database = {
           },
         ];
       };
+      calendar_commitment_occurrence_cancellations: {
+        Row: {
+          id: string;
+          commitment_id: string;
+          submission_occurrence_id: string;
+          logical_occurrence_id: string;
+          reason: string;
+          cancelled_by: string;
+          cancelled_at: string;
+          copied_from: string | null;
+        };
+        Insert: {
+          id?: string;
+          commitment_id: string;
+          submission_occurrence_id: string;
+          logical_occurrence_id: string;
+          reason: string;
+          cancelled_by: string;
+          cancelled_at?: string;
+          copied_from?: string | null;
+        };
+        Update: {
+          id?: string;
+          commitment_id?: string;
+          submission_occurrence_id?: string;
+          logical_occurrence_id?: string;
+          reason?: string;
+          cancelled_by?: string;
+          cancelled_at?: string;
+          copied_from?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_commitment_occurrence_ca_submission_occurrence_id_fkey";
+            columns: ["submission_occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_submission_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_commitment_occurrence_cancellations_cancelled_by_fkey";
+            columns: ["cancelled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_commitment_occurrence_cancellations_commitment_id_fkey";
+            columns: ["commitment_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_commitments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_commitment_occurrence_cancellations_copied_from_fkey";
+            columns: ["copied_from"];
+            isOneToOne: false;
+            referencedRelation: "calendar_commitment_occurrence_cancellations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_conflict_decisions: {
+        Row: {
+          id: string;
+          fingerprint: string;
+          conflict_type: string;
+          selected_event_id: string | null;
+          reason: string;
+          decided_by: string;
+          decided_at: string;
+          decision_order: number;
+          decision_type: string;
+          context: Json;
+        };
+        Insert: {
+          id?: string;
+          fingerprint: string;
+          conflict_type: string;
+          selected_event_id?: string | null;
+          reason: string;
+          decided_by: string;
+          decided_at?: string;
+          decision_order?: never;
+          decision_type?: string;
+          context: Json;
+        };
+        Update: {
+          id?: string;
+          fingerprint?: string;
+          conflict_type?: string;
+          selected_event_id?: string | null;
+          reason?: string;
+          decided_by?: string;
+          decided_at?: string;
+          decision_order?: never;
+          decision_type?: string;
+          context?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_conflict_decisions_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_conflict_decisions_selected_event_id_fkey";
+            columns: ["selected_event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_cycles: {
+        Row: {
+          id: string;
+          name: string;
+          start_date: string;
+          end_date: string;
+          submission_opens_at: string;
+          submission_deadline: string;
+          status: string;
+          instructions: string | null;
+          created_by: string | null;
+          finalized_by: string | null;
+          finalized_at: string | null;
+          created_at: string;
+          updated_at: string;
+          reminder_revision: number;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          start_date: string;
+          end_date: string;
+          submission_opens_at: string;
+          submission_deadline: string;
+          status?: string;
+          instructions?: string | null;
+          created_by?: string | null;
+          finalized_by?: string | null;
+          finalized_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          reminder_revision?: number;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          start_date?: string;
+          end_date?: string;
+          submission_opens_at?: string;
+          submission_deadline?: string;
+          status?: string;
+          instructions?: string | null;
+          created_by?: string | null;
+          finalized_by?: string | null;
+          finalized_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          reminder_revision?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_cycles_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_cycles_finalized_by_fkey";
+            columns: ["finalized_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_commitments: {
+        Row: {
+          id: string;
+          approval_order: number;
+          event_id: string;
+          submission_id: string;
+          state: string;
+          approved_by: string;
+          approved_at: string;
+          closed_by: string | null;
+          closed_at: string | null;
+          close_reason: string | null;
+        };
+        Insert: {
+          id?: string;
+          approval_order?: never;
+          event_id: string;
+          submission_id: string;
+          state?: string;
+          approved_by: string;
+          approved_at?: string;
+          closed_by?: string | null;
+          closed_at?: string | null;
+          close_reason?: string | null;
+        };
+        Update: {
+          id?: string;
+          approval_order?: never;
+          event_id?: string;
+          submission_id?: string;
+          state?: string;
+          approved_by?: string;
+          approved_at?: string;
+          closed_by?: string | null;
+          closed_at?: string | null;
+          close_reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_commitments_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_commitments_closed_by_fkey";
+            columns: ["closed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_commitments_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_commitments_event_id_submission_id_fkey";
+            columns: ["event_id", "submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id", "event_id"];
+          },
+        ];
+      };
+      calendar_event_ministries: {
+        Row: {
+          event_id: string;
+          ministry_id: string;
+        };
+        Insert: {
+          event_id: string;
+          ministry_id: string;
+        };
+        Update: {
+          event_id?: string;
+          ministry_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_ministries_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_ministries_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_occurrences: {
+        Row: {
+          id: string;
+          event_id: string;
+          logical_occurrence_id: string;
+          source_key: string;
+          source_date_id: string | null;
+          schedule_revision: number;
+          local_start: string;
+          local_end: string;
+          timezone: string;
+          all_day: boolean;
+          start_at: string;
+          end_at: string;
+          event_range: string | null;
+          occupancy_start: string;
+          occupancy_end: string;
+          occupancy_range: string | null;
+          status: string;
+          superseded_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          logical_occurrence_id?: string;
+          source_key: string;
+          source_date_id?: string | null;
+          schedule_revision: number;
+          local_start: string;
+          local_end: string;
+          timezone: string;
+          all_day: boolean;
+          start_at: string;
+          end_at: string;
+          event_range?: never;
+          occupancy_start: string;
+          occupancy_end: string;
+          occupancy_range?: never;
+          status?: string;
+          superseded_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          logical_occurrence_id?: string;
+          source_key?: string;
+          source_date_id?: string | null;
+          schedule_revision?: number;
+          local_start?: string;
+          local_end?: string;
+          timezone?: string;
+          all_day?: boolean;
+          start_at?: string;
+          end_at?: string;
+          event_range?: never;
+          occupancy_start?: string;
+          occupancy_end?: string;
+          occupancy_range?: never;
+          status?: string;
+          superseded_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_occurrences_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_resource_requests: {
+        Row: {
+          occurrence_id: string;
+          resource_id: string;
+          origin: string;
+          quantity_requested: number;
+          notes: string | null;
+        };
+        Insert: {
+          occurrence_id: string;
+          resource_id: string;
+          origin: string;
+          quantity_requested: number;
+          notes?: string | null;
+        };
+        Update: {
+          occurrence_id?: string;
+          resource_id?: string;
+          origin?: string;
+          quantity_requested?: number;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_resource_requests_occurrence_id_fkey";
+            columns: ["occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_resource_requests_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_resource_templates: {
+        Row: {
+          event_id: string;
+          resource_id: string;
+          quantity_requested: number;
+          notes: string | null;
+        };
+        Insert: {
+          event_id: string;
+          resource_id: string;
+          quantity_requested: number;
+          notes?: string | null;
+        };
+        Update: {
+          event_id?: string;
+          resource_id?: string;
+          quantity_requested?: number;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_resource_templates_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_resource_templates_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_room_requests: {
+        Row: {
+          occurrence_id: string;
+          room_id: string;
+          origin: string;
+        };
+        Insert: {
+          occurrence_id: string;
+          room_id: string;
+          origin: string;
+        };
+        Update: {
+          occurrence_id?: string;
+          room_id?: string;
+          origin?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_room_requests_occurrence_id_fkey";
+            columns: ["occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_room_requests_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_room_templates: {
+        Row: {
+          event_id: string;
+          room_id: string;
+        };
+        Insert: {
+          event_id: string;
+          room_id: string;
+        };
+        Update: {
+          event_id?: string;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_room_templates_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_room_templates_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_schedules: {
+        Row: {
+          event_id: string;
+          kind: string;
+          timezone: string;
+          start_date: string | null;
+          end_date: string | null;
+          start_time: string | null;
+          end_time: string | null;
+          frequency: string | null;
+          interval_count: number | null;
+          weekdays: number[] | null;
+          weekday: number | null;
+          month_ordinals: number[] | null;
+          month_ordinal: number | null;
+          day_of_month: number | null;
+          month_of_year: number | null;
+          all_day: boolean;
+        };
+        Insert: {
+          event_id: string;
+          kind: string;
+          timezone: string;
+          start_date?: string | null;
+          end_date?: string | null;
+          start_time?: string | null;
+          end_time?: string | null;
+          frequency?: string | null;
+          interval_count?: number | null;
+          weekdays?: number[] | null;
+          weekday?: number | null;
+          month_ordinals?: number[] | null;
+          month_ordinal?: number | null;
+          day_of_month?: number | null;
+          month_of_year?: number | null;
+          all_day?: boolean;
+        };
+        Update: {
+          event_id?: string;
+          kind?: string;
+          timezone?: string;
+          start_date?: string | null;
+          end_date?: string | null;
+          start_time?: string | null;
+          end_time?: string | null;
+          frequency?: string | null;
+          interval_count?: number | null;
+          weekdays?: number[] | null;
+          weekday?: number | null;
+          month_ordinals?: number[] | null;
+          month_ordinal?: number | null;
+          day_of_month?: number | null;
+          month_of_year?: number | null;
+          all_day?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_schedules_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: true;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_event_submissions: {
+        Row: {
+          id: string;
+          event_id: string;
+          plan_revision: number;
+          submitted_by_grant: string;
+          submitted_at: string;
+          title: string;
+          description: string | null;
+          public_description: string | null;
+          category: string;
+          scope: string;
+          protection: string;
+          visibility: string;
+          location_type: string;
+          offsite_location: string | null;
+          virtual_url: string | null;
+          estimated_attendance: number;
+          food_drinks_planned: boolean;
+          setup_minutes: number;
+          cleanup_minutes: number;
+          public_contact_name: string | null;
+          public_contact_email: string | null;
+          requester_notes: string | null;
+          schedule_kind: string;
+          timezone: string;
+          start_date: string;
+          end_date: string;
+          start_time: string | null;
+          end_time: string | null;
+          frequency: string | null;
+          interval_count: number | null;
+          weekdays: number[] | null;
+          weekday: number | null;
+          month_ordinals: number[] | null;
+          month_ordinal: number | null;
+          day_of_month: number | null;
+          month_of_year: number | null;
+          all_day: boolean;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          plan_revision: number;
+          submitted_by_grant: string;
+          submitted_at?: string;
+          title: string;
+          description?: string | null;
+          public_description?: string | null;
+          category: string;
+          scope: string;
+          protection: string;
+          visibility: string;
+          location_type: string;
+          offsite_location?: string | null;
+          virtual_url?: string | null;
+          estimated_attendance: number;
+          food_drinks_planned: boolean;
+          setup_minutes: number;
+          cleanup_minutes: number;
+          public_contact_name?: string | null;
+          public_contact_email?: string | null;
+          requester_notes?: string | null;
+          schedule_kind: string;
+          timezone: string;
+          start_date: string;
+          end_date: string;
+          start_time?: string | null;
+          end_time?: string | null;
+          frequency?: string | null;
+          interval_count?: number | null;
+          weekdays?: number[] | null;
+          weekday?: number | null;
+          month_ordinals?: number[] | null;
+          month_ordinal?: number | null;
+          day_of_month?: number | null;
+          month_of_year?: number | null;
+          all_day?: boolean;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          plan_revision?: number;
+          submitted_by_grant?: string;
+          submitted_at?: string;
+          title?: string;
+          description?: string | null;
+          public_description?: string | null;
+          category?: string;
+          scope?: string;
+          protection?: string;
+          visibility?: string;
+          location_type?: string;
+          offsite_location?: string | null;
+          virtual_url?: string | null;
+          estimated_attendance?: number;
+          food_drinks_planned?: boolean;
+          setup_minutes?: number;
+          cleanup_minutes?: number;
+          public_contact_name?: string | null;
+          public_contact_email?: string | null;
+          requester_notes?: string | null;
+          schedule_kind?: string;
+          timezone?: string;
+          start_date?: string;
+          end_date?: string;
+          start_time?: string | null;
+          end_time?: string | null;
+          frequency?: string | null;
+          interval_count?: number | null;
+          weekdays?: number[] | null;
+          weekday?: number | null;
+          month_ordinals?: number[] | null;
+          month_ordinal?: number | null;
+          day_of_month?: number | null;
+          month_of_year?: number | null;
+          all_day?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_submissions_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_submissions_submitted_by_grant_fkey";
+            columns: ["submitted_by_grant"];
+            isOneToOne: false;
+            referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_events: {
+        Row: {
+          id: string;
+          plan_id: string;
+          reference_code: string;
+          title: string;
+          description: string | null;
+          public_description: string | null;
+          category: string;
+          scope: string;
+          protection: string;
+          visibility: string;
+          location_type: string;
+          offsite_location: string | null;
+          virtual_url: string | null;
+          estimated_attendance: number;
+          food_drinks_planned: boolean;
+          setup_minutes: number;
+          cleanup_minutes: number;
+          public_contact_name: string | null;
+          public_contact_email: string | null;
+          requester_notes: string | null;
+          status: string;
+          revision: number;
+          draft_version: number;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+          copied_from_submission_id: string | null;
+          copied_date_review_required: boolean;
+          copied_date_reviewed_version: number | null;
+        };
+        Insert: {
+          id?: string;
+          plan_id: string;
+          reference_code?: string;
+          title: string;
+          description?: string | null;
+          public_description?: string | null;
+          category?: string;
+          scope: string;
+          protection?: string;
+          visibility: string;
+          location_type: string;
+          offsite_location?: string | null;
+          virtual_url?: string | null;
+          estimated_attendance: number;
+          food_drinks_planned?: boolean;
+          setup_minutes?: number;
+          cleanup_minutes?: number;
+          public_contact_name?: string | null;
+          public_contact_email?: string | null;
+          requester_notes?: string | null;
+          status?: string;
+          revision?: number;
+          draft_version?: number;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          copied_from_submission_id?: string | null;
+          copied_date_review_required?: boolean;
+          copied_date_reviewed_version?: number | null;
+        };
+        Update: {
+          id?: string;
+          plan_id?: string;
+          reference_code?: string;
+          title?: string;
+          description?: string | null;
+          public_description?: string | null;
+          category?: string;
+          scope?: string;
+          protection?: string;
+          visibility?: string;
+          location_type?: string;
+          offsite_location?: string | null;
+          virtual_url?: string | null;
+          estimated_attendance?: number;
+          food_drinks_planned?: boolean;
+          setup_minutes?: number;
+          cleanup_minutes?: number;
+          public_contact_name?: string | null;
+          public_contact_email?: string | null;
+          requester_notes?: string | null;
+          status?: string;
+          revision?: number;
+          draft_version?: number;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          copied_from_submission_id?: string | null;
+          copied_date_review_required?: boolean;
+          copied_date_reviewed_version?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_copied_from_submission_id_fkey";
+            columns: ["copied_from_submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_events_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "ministry_calendar_plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_occurrence_resource_exceptions: {
+        Row: {
+          occurrence_id: string;
+          resource_id: string;
+          operation: string;
+          quantity_requested: number | null;
+          notes: string | null;
+        };
+        Insert: {
+          occurrence_id: string;
+          resource_id: string;
+          operation: string;
+          quantity_requested?: number | null;
+          notes?: string | null;
+        };
+        Update: {
+          occurrence_id?: string;
+          resource_id?: string;
+          operation?: string;
+          quantity_requested?: number | null;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_occurrence_resource_exceptions_occurrence_id_fkey";
+            columns: ["occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_occurrence_resource_exceptions_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_occurrence_room_exceptions: {
+        Row: {
+          occurrence_id: string;
+          room_id: string;
+          operation: string;
+          reason: string | null;
+        };
+        Insert: {
+          occurrence_id: string;
+          room_id: string;
+          operation: string;
+          reason?: string | null;
+        };
+        Update: {
+          occurrence_id?: string;
+          room_id?: string;
+          operation?: string;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_occurrence_room_exceptions_occurrence_id_fkey";
+            columns: ["occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_occurrence_room_exceptions_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_plan_access: {
+        Row: {
+          id: string;
+          plan_id: string;
+          contact_name: string;
+          contact_email: string;
+          contact_phone: string | null;
+          label: string;
+          token_hash: string;
+          token_seed: string;
+          version: number;
+          expires_at: string;
+          revoked_at: string | null;
+          last_used_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          plan_id: string;
+          contact_name: string;
+          contact_email: string;
+          contact_phone?: string | null;
+          label: string;
+          token_hash: string;
+          token_seed: string;
+          version?: number;
+          expires_at: string;
+          revoked_at?: string | null;
+          last_used_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          plan_id?: string;
+          contact_name?: string;
+          contact_email?: string;
+          contact_phone?: string | null;
+          label?: string;
+          token_hash?: string;
+          token_seed?: string;
+          version?: number;
+          expires_at?: string;
+          revoked_at?: string | null;
+          last_used_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_plan_access_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "ministry_calendar_plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_plan_reminders: {
+        Row: {
+          id: string;
+          plan_id: string;
+          grant_id: string;
+          grant_version: number;
+          deadline_revision: number;
+          kind: string;
+          deadline: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          plan_id: string;
+          grant_id: string;
+          grant_version: number;
+          deadline_revision: number;
+          kind: string;
+          deadline: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          plan_id?: string;
+          grant_id?: string;
+          grant_version?: number;
+          deadline_revision?: number;
+          kind?: string;
+          deadline?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_plan_reminders_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_plan_reminders_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "ministry_calendar_plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_plan_sessions: {
+        Row: {
+          id: string;
+          grant_id: string;
+          grant_version: number;
+          session_hash: string;
+          expires_at: string;
+          revoked_at: string | null;
+          created_at: string;
+          last_used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          grant_id: string;
+          grant_version: number;
+          session_hash: string;
+          expires_at: string;
+          revoked_at?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          grant_id?: string;
+          grant_version?: number;
+          session_hash?: string;
+          expires_at?: string;
+          revoked_at?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_plan_sessions_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_plan_submissions: {
+        Row: {
+          plan_id: string;
+          revision: number;
+          submitted_by_grant: string;
+          submitted_at: string;
+          message: string | null;
+        };
+        Insert: {
+          plan_id: string;
+          revision: number;
+          submitted_by_grant: string;
+          submitted_at?: string;
+          message?: string | null;
+        };
+        Update: {
+          plan_id?: string;
+          revision?: number;
+          submitted_by_grant?: string;
+          submitted_at?: string;
+          message?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_plan_submissions_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "ministry_calendar_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_plan_submissions_submitted_by_grant_fkey";
+            columns: ["submitted_by_grant"];
+            isOneToOne: false;
+            referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_planner_acceptances: {
+        Row: {
+          grant_id: string;
+          privacy_version: string;
+          terms_version: string;
+          accepted_at: string;
+        };
+        Insert: {
+          grant_id: string;
+          privacy_version: string;
+          terms_version: string;
+          accepted_at?: string;
+        };
+        Update: {
+          grant_id?: string;
+          privacy_version?: string;
+          terms_version?: string;
+          accepted_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_planner_acceptances_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_resource_allocations: {
+        Row: {
+          id: string;
+          submission_occurrence_id: string;
+          resource_id: string;
+          quantity: number;
+          occupancy_start: string;
+          occupancy_end: string;
+          status: string;
+          created_by: string;
+          created_at: string;
+          released_by: string | null;
+          released_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          submission_occurrence_id: string;
+          resource_id: string;
+          quantity: number;
+          occupancy_start: string;
+          occupancy_end: string;
+          status?: string;
+          created_by: string;
+          created_at?: string;
+          released_by?: string | null;
+          released_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          submission_occurrence_id?: string;
+          resource_id?: string;
+          quantity?: number;
+          occupancy_start?: string;
+          occupancy_end?: string;
+          status?: string;
+          created_by?: string;
+          created_at?: string;
+          released_by?: string | null;
+          released_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_resource_allocations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_resource_allocations_released_by_fkey";
+            columns: ["released_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_resource_allocations_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_resource_allocations_submission_occurrence_id_fkey";
+            columns: ["submission_occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_submission_occurrences";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_resources: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          description: string | null;
+          available_quantity: number;
+          active: boolean;
+          private_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category: string;
+          description?: string | null;
+          available_quantity: number;
+          active?: boolean;
+          private_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: string;
+          description?: string | null;
+          available_quantity?: number;
+          active?: boolean;
+          private_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+        ];
+      };
+      calendar_schedule_dates: {
+        Row: {
+          id: string;
+          event_id: string;
+          local_date: string;
+          local_end_date: string;
+          local_start_time: string | null;
+          local_end_time: string | null;
+          removed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          local_date: string;
+          local_end_date: string;
+          local_start_time?: string | null;
+          local_end_time?: string | null;
+          removed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          event_id?: string;
+          local_date?: string;
+          local_end_date?: string;
+          local_start_time?: string | null;
+          local_end_time?: string | null;
+          removed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_schedule_dates_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_dates: {
+        Row: {
+          submission_id: string;
+          local_date: string;
+          logical_date_id: string;
+          local_end_date: string;
+          local_start_time: string | null;
+          local_end_time: string | null;
+        };
+        Insert: {
+          submission_id: string;
+          local_date: string;
+          logical_date_id: string;
+          local_end_date: string;
+          local_start_time?: string | null;
+          local_end_time?: string | null;
+        };
+        Update: {
+          submission_id?: string;
+          local_date?: string;
+          logical_date_id?: string;
+          local_end_date?: string;
+          local_start_time?: string | null;
+          local_end_time?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_dates_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_ministries: {
+        Row: {
+          submission_id: string;
+          ministry_id: string;
+        };
+        Insert: {
+          submission_id: string;
+          ministry_id: string;
+        };
+        Update: {
+          submission_id?: string;
+          ministry_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_ministries_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_ministries_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_occurrences: {
+        Row: {
+          id: string;
+          submission_id: string;
+          occurrence_id: string;
+          logical_occurrence_id: string;
+          source_date_id: string | null;
+          local_start: string;
+          local_end: string;
+          timezone: string;
+          all_day: boolean;
+          start_at: string;
+          end_at: string;
+          occupancy_start: string;
+          occupancy_end: string;
+          event_range: string | null;
+          occupancy_range: string | null;
+        };
+        Insert: {
+          id?: string;
+          submission_id: string;
+          occurrence_id: string;
+          logical_occurrence_id: string;
+          source_date_id?: string | null;
+          local_start: string;
+          local_end: string;
+          timezone: string;
+          all_day: boolean;
+          start_at: string;
+          end_at: string;
+          occupancy_start: string;
+          occupancy_end: string;
+          event_range?: never;
+          occupancy_range?: never;
+        };
+        Update: {
+          id?: string;
+          submission_id?: string;
+          occurrence_id?: string;
+          logical_occurrence_id?: string;
+          source_date_id?: string | null;
+          local_start?: string;
+          local_end?: string;
+          timezone?: string;
+          all_day?: boolean;
+          start_at?: string;
+          end_at?: string;
+          occupancy_start?: string;
+          occupancy_end?: string;
+          event_range?: never;
+          occupancy_range?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_occurrences_occurrence_id_fkey";
+            columns: ["occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_occurrences_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_resource_requests: {
+        Row: {
+          submission_occurrence_id: string;
+          resource_id: string;
+          origin: string;
+          quantity_requested: number;
+          notes: string | null;
+        };
+        Insert: {
+          submission_occurrence_id: string;
+          resource_id: string;
+          origin: string;
+          quantity_requested: number;
+          notes?: string | null;
+        };
+        Update: {
+          submission_occurrence_id?: string;
+          resource_id?: string;
+          origin?: string;
+          quantity_requested?: number;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_resource_requ_submission_occurrence_id_fkey";
+            columns: ["submission_occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_submission_occurrences";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_resource_requests_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_resource_templates: {
+        Row: {
+          submission_id: string;
+          resource_id: string;
+          quantity_requested: number;
+          notes: string | null;
+        };
+        Insert: {
+          submission_id: string;
+          resource_id: string;
+          quantity_requested: number;
+          notes?: string | null;
+        };
+        Update: {
+          submission_id?: string;
+          resource_id?: string;
+          quantity_requested?: number;
+          notes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_resource_templates_resource_id_fkey";
+            columns: ["resource_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_resources";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_resource_templates_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_room_requests: {
+        Row: {
+          submission_occurrence_id: string;
+          room_id: string;
+          origin: string;
+        };
+        Insert: {
+          submission_occurrence_id: string;
+          room_id: string;
+          origin: string;
+        };
+        Update: {
+          submission_occurrence_id?: string;
+          room_id?: string;
+          origin?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_room_requests_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_room_requests_submission_occurrence_id_fkey";
+            columns: ["submission_occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_submission_occurrences";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      calendar_submission_room_templates: {
+        Row: {
+          submission_id: string;
+          room_id: string;
+        };
+        Insert: {
+          submission_id: string;
+          room_id: string;
+        };
+        Update: {
+          submission_id?: string;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "calendar_submission_room_templates_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_submission_room_templates_submission_id_fkey";
+            columns: ["submission_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_submissions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       email_logs: {
         Row: {
           id: string;
@@ -223,6 +1738,79 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+        ];
+      };
+      ministry_calendar_plans: {
+        Row: {
+          id: string;
+          cycle_id: string;
+          ministry_id: string;
+          reference_code: string;
+          active: boolean;
+          removed_at: string | null;
+          removed_by: string | null;
+          created_at: string;
+          submission_status: string;
+          submission_revision: number;
+          submitted_at: string | null;
+          requester_message: string | null;
+          changes_requested_reason: string | null;
+          resource_submission_floor: number;
+        };
+        Insert: {
+          id?: string;
+          cycle_id: string;
+          ministry_id: string;
+          reference_code?: string;
+          active?: boolean;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          created_at?: string;
+          submission_status?: string;
+          submission_revision?: number;
+          submitted_at?: string | null;
+          requester_message?: string | null;
+          changes_requested_reason?: string | null;
+          resource_submission_floor?: number;
+        };
+        Update: {
+          id?: string;
+          cycle_id?: string;
+          ministry_id?: string;
+          reference_code?: string;
+          active?: boolean;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          created_at?: string;
+          submission_status?: string;
+          submission_revision?: number;
+          submitted_at?: string | null;
+          requester_message?: string | null;
+          changes_requested_reason?: string | null;
+          resource_submission_floor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ministry_calendar_plans_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ministry_calendar_plans_ministry_id_fkey";
+            columns: ["ministry_id"];
+            isOneToOne: false;
+            referencedRelation: "ministries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ministry_calendar_plans_removed_by_fkey";
+            columns: ["removed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
         ];
       };
       notifications: {
@@ -659,6 +2247,8 @@ export type Database = {
           privacy_version: string | null;
           terms_accepted_at: string | null;
           terms_version: string | null;
+          calendar_submission_occurrence_id: string | null;
+          calendar_commitment_id: string | null;
         };
         Insert: {
           id?: string;
@@ -703,6 +2293,8 @@ export type Database = {
           privacy_version?: string | null;
           terms_accepted_at?: string | null;
           terms_version?: string | null;
+          calendar_submission_occurrence_id?: string | null;
+          calendar_commitment_id?: string | null;
         };
         Update: {
           id?: string;
@@ -747,6 +2339,8 @@ export type Database = {
           privacy_version?: string | null;
           terms_accepted_at?: string | null;
           terms_version?: string | null;
+          calendar_submission_occurrence_id?: string | null;
+          calendar_commitment_id?: string | null;
         };
         Relationships: [
           {
@@ -754,6 +2348,20 @@ export type Database = {
             columns: ["approved_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_calendar_commitment_id_fkey";
+            columns: ["calendar_commitment_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_event_commitments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_calendar_submission_occurrence_id_fkey";
+            columns: ["calendar_submission_occurrence_id"];
+            isOneToOne: false;
+            referencedRelation: "calendar_submission_occurrences";
             referencedColumns: ["id"];
           },
           {
@@ -946,6 +2554,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      add_calendar_ministry: {
+        Args: { p_cycle_id: string; p_ministry_id: string };
+        Returns: string;
+      };
       admin_audit_log: {
         Args: { p_search?: string; p_entity_type?: string; p_from?: string; p_to?: string; p_limit?: number; p_offset?: number };
         Returns: { id: number; created_at: string; actor_kind: Database["public"]["Enums"]["actor_kind"]; actor_name: string; action: string; entity_type: string; entity_id: string; metadata: Json; total_count: number }[];
@@ -953,6 +2565,10 @@ export type Database = {
       admin_calendar: {
         Args: { p_from: string; p_to: string; p_room_id?: string; p_include_cancelled?: boolean };
         Returns: { id: string; reference_code: string; status: Database["public"]["Enums"]["reservation_status"]; room_id: string; room_name: string; start_at: string; end_at: string; requester_first_name: string; requester_last_name: string; ministry_name: string; purpose: string }[];
+      };
+      admin_calendar_sync_status: {
+        Args: never;
+        Returns: Json;
       };
       admin_dashboard: {
         Args: never;
@@ -1018,6 +2634,186 @@ export type Database = {
         Args: { p_user_id: string; p_full_name: string };
         Returns: undefined;
       };
+      calendar_accept_planner_policies: {
+        Args: { p_plan_id: string; p_session_hash: string; p_privacy_version: string; p_terms_version: string };
+        Returns: undefined;
+      };
+      calendar_active_resources: {
+        Args: never;
+        Returns: { id: string; name: string; category: string; description: string; available_quantity: number }[];
+      };
+      calendar_approve_event: {
+        Args: { p_event_id: string; p_expected_revision: number; p_first_name: string; p_last_name: string; p_phone: string; p_expected_commitment?: string };
+        Returns: string;
+      };
+      calendar_cancel_event: {
+        Args: { p_event_id: string; p_expected_commitment: string; p_reason: string };
+        Returns: undefined;
+      };
+      calendar_cancel_event_occurrence: {
+        Args: { p_event_id: string; p_expected_commitment: string; p_occurrence: string; p_reason: string };
+        Returns: undefined;
+      };
+      calendar_confirm_copied_date_review: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string; p_expected_version: number };
+        Returns: undefined;
+      };
+      calendar_conflict_policy_get: {
+        Args: never;
+        Returns: { large_event_threshold: number; revision: number }[];
+      };
+      calendar_conflict_policy_save: {
+        Args: { p_threshold: number };
+        Returns: undefined;
+      };
+      calendar_copy_prior_plan: {
+        Args: { p_source: string; p_target: string };
+        Returns: number;
+      };
+      calendar_duplicate_event_before_copy_review: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string };
+        Returns: string;
+      };
+      calendar_duplicate_event_draft: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string };
+        Returns: string;
+      };
+      calendar_end_planner_session: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: undefined;
+      };
+      calendar_invitation_context: {
+        Args: { p_email_id: string };
+        Returns: Json;
+      };
+      calendar_invitation_delivery_status: {
+        Args: never;
+        Returns: { grant_id: string; status: Database["public"]["Enums"]["email_status"]; error_message: string; attempted_at: string }[];
+      };
+      calendar_list_conflicts: {
+        Args: never;
+        Returns: { fingerprint: string; classification: string; conflict_type: string; event_id: string; other_event_id: string; occurrence_id: string; starts_at: string; ends_at: string; timezone: string; details: Json; decision_type: string; selected_event_id: string; reason: string; decided_at: string }[];
+      };
+      calendar_master_conflicts: {
+        Args: { p_from: string; p_to: string };
+        Returns: { event_id: string; other_event_id: string; starts_at: string; ends_at: string; details: Json }[];
+      };
+      calendar_master_entries: {
+        Args: { p_from: string; p_to: string; p_cycle?: string; p_ministry?: string; p_room?: string; p_resource?: string; p_scope?: string; p_visibility?: string; p_layer?: string };
+        Returns: { entry_id: string; event_id: string; submission_id: string; kind: string; status: string; title: string; starts_at: string; ends_at: string; all_day: boolean; timezone: string; cycle_id: string; cycle_name: string; ministry_id: string; ministry_name: string; scope: string; visibility: string; location_type: string; rooms: Json; resources: Json }[];
+      };
+      calendar_master_entries_with_occupancy: {
+        Args: { p_from: string; p_to: string; p_cycle?: string; p_ministry?: string; p_room?: string; p_resource?: string; p_scope?: string; p_visibility?: string; p_layer?: string };
+        Returns: { entry_id: string; event_id: string; submission_id: string; kind: string; status: string; title: string; starts_at: string; ends_at: string; all_day: boolean; timezone: string; cycle_id: string; cycle_name: string; ministry_id: string; ministry_name: string; scope: string; visibility: string; location_type: string; rooms: Json; resources: Json; occupancy_start: string; occupancy_end: string }[];
+      };
+      calendar_master_filter_options: {
+        Args: never;
+        Returns: Json;
+      };
+      calendar_planner_conflicts: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: { event_id: string; classification: string; conflict_type: string; starts_at: string; ends_at: string }[];
+      };
+      calendar_planner_occurrences: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string };
+        Returns: Json;
+      };
+      calendar_planner_policy_status: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: Json;
+      };
+      calendar_planner_portal: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: Json;
+      };
+      calendar_planner_resources: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: { id: string; name: string; category: string; description: string; available_quantity: number }[];
+      };
+      calendar_planner_session_context: {
+        Args: { p_plan_id: string; p_session_hash: string };
+        Returns: Json;
+      };
+      calendar_planning_dashboard: {
+        Args: never;
+        Returns: Json;
+      };
+      calendar_public_occurrence: {
+        Args: { p_event: string; p_occurrence: string };
+        Returns: Json;
+      };
+      calendar_public_occurrences: {
+        Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
+      calendar_public_sync_feed: {
+        Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number };
+        Returns: Json;
+      };
+      calendar_queue_due_reminders: {
+        Args: { p_limit?: number };
+        Returns: number;
+      };
+      calendar_record_conflict_decision: {
+        Args: { p_fingerprint: string; p_decision_type: string; p_reason: string; p_selected_event?: string };
+        Returns: undefined;
+      };
+      calendar_reminder_context: {
+        Args: { p_email_id: string };
+        Returns: Json;
+      };
+      calendar_remove_event_draft: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string; p_expected_version: number };
+        Returns: undefined;
+      };
+      calendar_request_plan_changes: {
+        Args: { p_plan_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      calendar_reservation_link: {
+        Args: { p_reservation: string };
+        Returns: { commitment_id: string; submission_id: string; event_id: string }[];
+      };
+      calendar_resource_availability: {
+        Args: { p_resource: string; p_start: string; p_end: string };
+        Returns: { segment_start: string; segment_end: string; capacity: number; confirmed: number; provisional: number }[];
+      };
+      calendar_save_event_draft: {
+        Args: { p_plan_id: string; p_session_hash: string; p_event_id: string; p_data: Json };
+        Returns: string;
+      };
+      calendar_set_occurrence_exception: {
+        Args: { p_plan_id: string; p_session_hash: string; p_occurrence_id: string; p_expected_version: number; p_kind: string; p_item_id: string; p_operation: string; p_quantity: number; p_notes: string };
+        Returns: number;
+      };
+      calendar_staff_active_commitments: {
+        Args: never;
+        Returns: { id: string; event_id: string; submission_id: string; title: string; ministry: string; cycle: string; plan_active: boolean }[];
+      };
+      calendar_staff_latest_commitments: {
+        Args: never;
+        Returns: { id: string; event_id: string; submission_id: string; state: string }[];
+      };
+      calendar_staff_occurrences: {
+        Args: { p_submission_id: string };
+        Returns: Json;
+      };
+      calendar_staff_plan_list: {
+        Args: never;
+        Returns: Json;
+      };
+      calendar_staff_room_contact_requirements: {
+        Args: never;
+        Returns: { submission_id: string; requires_room_contact: boolean }[];
+      };
+      calendar_submit_plan: {
+        Args: { p_plan_id: string; p_session_hash: string; p_message: string; p_confirm_empty: boolean };
+        Returns: number;
+      };
+      calendar_submit_plan_before_copy_review: {
+        Args: { p_plan_id: string; p_session_hash: string; p_message: string; p_confirm_empty: boolean };
+        Returns: number;
+      };
       cancel_guest_reservation: {
         Args: { p_reference: string; p_token_hash: string };
         Returns: Database["public"]["Enums"]["reservation_status"];
@@ -1025,6 +2821,10 @@ export type Database = {
       cancel_reservation: {
         Args: { p_id: string; p_message?: string };
         Returns: Database["public"]["Enums"]["reservation_status"];
+      };
+      claim_calendar_sync_jobs: {
+        Args: { p_limit?: number };
+        Returns: Json;
       };
       claim_emails: {
         Args: { p_limit?: number; p_reservation_id?: string };
@@ -1082,6 +2882,14 @@ export type Database = {
         Args: { p_email_id: string };
         Returns: { email_id: string; recipient: string; event_type: string; attempt_count: number; reservation_id: string; reference_code: string; status: Database["public"]["Enums"]["reservation_status"]; room_name: string; room_capacity: number; start_at: string; end_at: string; requester_first_name: string; requester_last_name: string; requester_email: string; requester_phone: string; ministry_name: string; purpose: string; estimated_attendance: number; setup_requirements: string; requester_notes: string; requester_message: string; food_drinks_allowed: boolean; approval_required: boolean; cancelled_by_requester: boolean; guest_token_seed: string; church_name: string; app_name: string; timezone: string; contact_email: string; contact_phone: string; email_sender_name: string }[];
       };
+      exchange_calendar_planner_session: {
+        Args: { p_plan_id: string; p_grant_id: string; p_token_hash: string; p_session_hash: string };
+        Returns: boolean;
+      };
+      finish_calendar_sync_preview: {
+        Args: { p_id: string; p_lease: string; p_outcome: string; p_fingerprint?: string };
+        Returns: string;
+      };
       get_admin_settings: {
         Args: never;
         Returns: Database["public"]["Tables"]["app_settings"]["Row"];
@@ -1097,6 +2905,10 @@ export type Database = {
       hit_rate_limit: {
         Args: { p_bucket: string; p_key_hash: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      invite_calendar_planner: {
+        Args: { p_plan_id: string; p_grant_id: string; p_name: string; p_email: string; p_phone: string; p_label: string; p_token_hash: string; p_token_seed: string };
+        Returns: string;
       };
       mark_notifications_read: {
         Args: { p_ids?: string[] };
@@ -1114,12 +2926,32 @@ export type Database = {
         Args: { p_method?: string };
         Returns: undefined;
       };
+      remove_calendar_ministry: {
+        Args: { p_plan_id: string };
+        Returns: undefined;
+      };
       retry_email: {
         Args: { p_id: string };
         Returns: undefined;
       };
+      revoke_calendar_planner: {
+        Args: { p_grant_id: string };
+        Returns: undefined;
+      };
+      rotate_calendar_invitation: {
+        Args: { p_grant_id: string; p_expected_version: number; p_token_hash: string; p_token_seed: string };
+        Returns: string;
+      };
       save_amenity: {
         Args: { p_name: string; p_icon: string; p_active?: boolean; p_id?: string };
+        Returns: string;
+      };
+      save_calendar_cycle: {
+        Args: { p_id: string; p_name: string; p_start_date: string; p_end_date: string; p_opens_at: string; p_deadline: string; p_instructions: string; p_expected_timezone?: string };
+        Returns: string;
+      };
+      save_calendar_resource: {
+        Args: { p_id: string; p_name: string; p_category: string; p_quantity: number; p_active: boolean; p_description: string; p_private_notes: string };
         Returns: string;
       };
       save_ministry: {
@@ -1146,9 +2978,17 @@ export type Database = {
         Args: { p_user_id: string; p_role: Database["public"]["Enums"]["app_role"] };
         Returns: undefined;
       };
+      stage_calendar_sync_jobs: {
+        Args: { p_limit?: number };
+        Returns: number;
+      };
       system_email_context: {
         Args: { p_email_id: string };
         Returns: Json;
+      };
+      transition_calendar_cycle: {
+        Args: { p_id: string; p_status: string; p_reason?: string };
+        Returns: undefined;
       };
       unread_notification_count: {
         Args: never;

@@ -19,7 +19,7 @@ export function RetryEmailButton({ reservationId, emailId, label }: { reservatio
       onClick={() =>
         startTransition(async () => {
           const result = await retryEmailAction(reservationId, emailId);
-          if (result.ok) toast.success(result.message ?? "Email queued.");
+          if (result.ok) toast.success(result.message ?? "The email is waiting to be sent.");
           else toast.error(result.message);
         })
       }

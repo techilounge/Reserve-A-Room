@@ -10,6 +10,32 @@ Production: https://reservearoom.stonehillchurch.org
 
 ## What it does
 
+- Staff can use **Church Calendar** at `/admin/church-calendar` for year, month,
+  week, day and agenda views of approved events, proposals and room reservations.
+  Filter by cycle, ministry, room, resource, status, scope and visibility; conflict
+  indicators are optional. Calendar-created room holds appear with their event, not
+  twice in the room layer. Super Admins manage cycles, invitations and resources at
+  `/admin/church-calendar/setup`. The existing `/admin/calendar` is **Room Schedule**.
+  Invitations can be sent while a cycle is in Draft. Planners can open them once
+  the Super Admin selects **Open cycle** and the planning start time has passed.
+  The **Conflict Center** shows 25 results at a time and keeps the current page when
+  staff record a decision.
+- The **Planning Dashboard** shows ministry progress and conflicts.
+  Due reminders use the branded email outbox; Super Admins can queue them manually.
+  Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
+  by a planner.
+- The public Church Calendar at `/calendar` lists approved public occurrences by
+  month with links to event details. External subscriptions are off for the initial
+  launch. When `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`, **Add to my calendar** opens
+  a dialog with **Copy calendar link**, a shortcut to Google Calendar’s subscription
+  screen, and a one-time calendar download. The endpoints are
+  `/api/calendar/public.ics` and `/api/calendar/public.json`. Feed date bounds use `from`
+  and `to` in `YYYY-MM-DD`; JSON also accepts `limit` and `offset`. Subscription
+  feeds contain minimal cancellation notices for previously public events; normal
+  calendar pages remove withdrawn events immediately.
+- **Help Center** includes illustrated, searchable guides. Visitors open Help Center
+  from the public footer, staff use the sidebar or mobile More menu, and invited
+  ministry planners open Planner Help Center from their private plan.
 - Church members and guests reserve rooms **without creating an account**.
 - Each room has its own rules:
   - capacity
@@ -58,6 +84,12 @@ npm run dev                  # http://localhost:3000
 
 ## Development commands
 
+On the Church Calendar review branch, **Church Calendar → Website calendar check**
+shows dry-run jobs and their results. After applying the local migrations, a
+Super Admin can select **Check event dates** to prepare an approved occurrence
+batch for the website adapter. The worker stores only preview status and a payload
+fingerprint. This preview requires no WordPress credentials or external service.
+
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the dev server |
@@ -100,6 +132,7 @@ the same variables in Vercel → Settings → Environment Variables for **Produc
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable/anon key (browser-safe) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | **Server only.** Guest reservations, invitations, email outbox |
 | `GUEST_LINK_SECRET` | Yes (the app refuses to run without it in production) | Derives guest management links. Changing it invalidates every emailed link. |
+| `CALENDAR_PLAN_LINK_SECRET` | Required when Church Calendar Phase 1 is enabled | Server-only independent secret, at least 32 characters, used for planner invitation links. Changing it requires replacing and resending outstanding invitations. |
 | `RATE_LIMIT_SECRET` | Yes (the app refuses to run without it in production) | HMAC for rate-limit keys, so no raw IPs or emails are stored |
 | `RESEND_API_KEY` | Yes | Sending email |
 | `RESEND_FROM_EMAIL` | Yes, e.g. `reservations@reservearoom.stonehillchurch.org` | Sender address (the display name comes from Settings) |
@@ -113,6 +146,56 @@ Generate each secret with:
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
+
+### Church Calendar Phases 1–2 (review branch)
+
+Phase 1 adds `/admin/church-calendar` for Super Admins to create cycles, add
+ministries, invite up to five active planners per ministry, replace or revoke
+individual invitations, and configure a minimal resource catalog. Calendar cycles
+are at most three years. Planning times and deadlines use the timezone configured in
+Settings. Review and
+finalized cycles can be reopened only by a Super Admin who supplies an audited reason;
+archived cycles remain closed. Resource quantities are configuration only: there is
+no allocation, availability, or conflict checking in Phase 1.
+
+Invitations use the existing branded Resend sender and system email outbox. Each
+replacement invalidates that person's previous link and sessions, without affecting
+other planners. Delivery status appears next to the planner. If delivery is skipped or
+fails, check the sender and provider configuration, then use **Replace and resend**;
+old uncertain deliveries are not retried after the safe provider idempotency window.
+The email link first shows a confirmation page, so an email scanner's GET does not
+open a session. To remove a participating ministry, use **Remove ministry
+from cycle** and confirm; the plan and its history are retained, and all of its planner
+invitations and sessions are revoked. Adding the ministry again does not restore old
+credentials; invite its planners again. Private invitation links must not be forwarded or
+captured in analytics or server request logs.
+
+Phase 2 adds the invitation-scoped planning portal, draft events and schedules,
+requested rooms and resources, immutable submission revisions, and the staff
+`/admin/calendar-submissions` list. Requests are proposals: they do not create
+reservations or allocate resources. Planners can sign out on shared computers.
+The planner policy gate defaults to disabled. The church approved the planner additions
+to the Privacy Policy and Terms of Service effective November 29, 2026. Enable the
+planner policy using the matching published versions during the reviewed release.
+The [rollout instructions](docs/CHURCH_CALENDAR_IMPLEMENTATION_PLAN.md#planner-policy-rollout)
+describe the required configuration and verification.
+Selected dates can have individual start and end dates and times, and all-day
+events do not require times. When staff request changes, planners can withdraw a
+previously submitted event from the next revision; the earlier submission is retained.
+Branded notifications for submissions and change requests must be implemented and
+verified before a production release.
+
+Phase 3 materializes submitted dates as planning proposals, including all-day and
+repeating schedules. Planners can stage room/resource exceptions for individual
+dates after staff request changes; staff can inspect the last submitted details.
+These requests do not reserve rooms or allocate resources. Phase 3 remains on the
+review branch and requires review before proceeding.
+
+For an isolated local or preview environment, configure a separate Supabase project,
+apply `20261029100000_church_calendar_phase1.sql` after all preceding migrations, and
+set a distinct `CALENDAR_PLAN_LINK_SECRET`, Resend sender, and existing service/cron
+secrets in that environment. Do not point a preview at production data. Do not deploy
+or apply the migration to production before owner review and an authorized rollout.
 
 ## Deployments
 
@@ -260,9 +343,9 @@ Emails sent:
 | Invited administrator accepts and enters the portal for the first time | Active Super Admins |
 
 **Without a key.** In local development and previews without `RESEND_API_KEY`, emails are
-marked "Not sent" and their subject is logged (locally, the whole plain-text body
-including the private link is printed to the terminal). In production a missing key is
-recorded as a delivery failure, so staff are alerted.
+marked "Not sent". Existing reservation and staff-auth email bodies may be logged locally;
+Church Calendar invitation bodies and links are withheld from logs. In production a missing
+key is recorded as a delivery failure, so staff are alerted.
 
 **Previewing templates:**
 
@@ -468,7 +551,7 @@ relevant dashboard.
 | Guest submission fails with a server error in logs mentioning `GUEST_LINK_SECRET` or `RATE_LIMIT_SECRET` | Set both secrets in Vercel and redeploy. |
 | Emails show "Not delivered: … domain is not verified" | `RESEND_FROM_EMAIL` must use the verified domain `reservearoom.stonehillchurch.org`. Fix it, redeploy, then press **Send again** on the reservation. |
 | Emails show "Not delivered: Email delivery is not configured" | `RESEND_API_KEY` or `RESEND_FROM_EMAIL` is missing in production. |
-| Emails show "Not sent: email delivery isn't configured" | Expected in local development and in previews without a Resend key. |
+| Emails show "This email wasn’t sent" | Expected in local development and in previews without a Resend key. |
 | Email links point at the wrong site | Set `NEXT_PUBLIC_APP_URL` for Production and redeploy. Previews link to their own URL on purpose. |
 | Invitation or reset links say the link is invalid | Confirm `NEXT_PUBLIC_APP_URL`, the two Supabase public variables and the service-role key are valid in the active Vercel deployment. Links are single-use and expire; send a new one after fixing the variables. |
 | "This account doesn't have access" after signing in | The account has no active staff profile. A Super Admin can re-enable it in **Users & Roles**. |

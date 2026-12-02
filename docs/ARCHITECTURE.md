@@ -1,5 +1,108 @@
 # Reserve-A-Room — Architecture & Decisions
 
+## Church Calendar publication preview (Phase 10 review branch)
+
+`20261129100000_calendar_sync_dry_run.sql` adds private destination, occurrence
+checkpoint, job and transition-audit tables. The producer reads the latest
+committed public publication history and advances each destination/occurrence
+checkpoint atomically with its unique job. It runs separately from approval,
+and the public calendar and feeds continue to use their existing read models.
+Bounded claims use `FOR UPDATE SKIP LOCKED`, expire after two minutes, and allow
+three attempts. A newer publication history revision supersedes stale work even
+before the producer has staged that revision. Both claims and results are checked
+against that history. Audit entries record lifecycle status and classified errors.
+
+The provider-neutral `CalendarPublisher` prepares requests in memory. The Events
+Calendar adapter maps one approved logical occurrence to one event, converts
+exclusive all-day end dates to inclusive local ends, and holds ambiguous fall-back
+clock times for review. It uses an opaque per-destination marker for a create and
+an existing provider ID for an update or withdrawal. A future recovery worker
+may bind a remote ID only after a complete search positively identifies a unique
+matching record. The preview worker stores a fingerprint and never logs the
+payload. There is no WordPress transport, schedule, credential or destination URL.
+
+Active staff can read the bounded status screen at
+`/admin/church-calendar/publication`. A Super Admin can run a batch. The action
+rechecks that permission before invoking the service-role-only worker RPCs. The
+database separately checks staff status for reads. The migration is for local
+verification and review; hosted authentication and live deployment are separate.
+
+## Public Church Calendar (Phase 9 review branch)
+
+The anonymous `/calendar` agenda and stable event-detail URLs use a dedicated,
+explicitly allowlisted PostgreSQL read over active approved public commitments.
+The JSON and ICS feeds expose public descriptions and generic locations, never
+planner identities, internal notes, resources or private meeting links. Event and
+logical occurrence IDs form a stable UID across ordinary approved edits. Timed ICS
+events are UTC; all-day events use exclusive local end dates. Range and page limits
+are enforced in PostgreSQL and the ICS feed rejects results exceeding 5,000 events.
+ETags are computed after an uncached database read so approval, cancellation and
+visibility changes invalidate stored representations. Append-only publication history
+tracks only previously public identities, sequences and timing. Withdrawals, including
+public-to-internal transitions, produce same-UID cancellation records without descriptive
+or internal data. The website omits them; ICS retains the last public timing for client
+compatibility, and JSON returns only UID, status, sequence and last-modified. Each notice
+remains until the later of 90 days after withdrawal or 30 days after its last public end;
+republication supersedes it with a higher sequence. Existing currently public approvals
+are seeded when the migration runs; earlier unknown public history is not reconstructed.
+No hosted migration, production rollout or WordPress integration is implied.
+
+The public agenda uses URL-based month navigation and paginated results. External
+subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
+setting. Both feed routes, the subscription dialog, and its Help Center guide
+are unavailable when the setting is absent or disabled. The public event pages
+and planning workflow remain available independently. When enabled, the
+subscription dialog copies a stable configured feed URL, with selection of the
+URL field as a fallback when clipboard access is unavailable. Google Calendar’s
+**From URL** screen and the one-time file download have separate actions. A
+sign-in-protected Preview can serve the file to a signed-in visitor, while
+external calendar clients need anonymous access to the subscription URL.
+
+## Church Calendar planning dashboard and automation (Phase 8 review branch)
+
+The staff planning dashboard aggregates active ministry progress and existing conflict
+results without exposing planner contacts. Super Admins can queue due reminders; the
+protected cron also generates them in bounded batches. Reminder identity includes
+grant/version, cycle deadline revision and milestone, with delivery status in the
+existing system-email outbox. The worker rechecks that the grant, cycle and plan remain
+eligible before sending. Dates are approximate because the cron is scheduled daily.
+`20261113100000_calendar_reminder_milestones.sql` shares one milestone calculation
+between queueing and delivery, and skips stale milestones or reminders at least seven
+days overdue before any send, including a delayed first attempt.
+Copies of prior submitted plans create only new drafts in a later cycle for the same
+ministry; dates, room/resource requests and commitments are never copied. A planner
+must explicitly confirm saved dates, tied to the current draft version, before the
+database permits submission. No hosted migration or production rollout is implied.
+
+## Church Calendar master view (Phase 7 review branch)
+
+`/admin/church-calendar` is the staff master view; the existing room-reservation
+calendar remains `/admin/calendar` and is labelled Room Schedule. Calendar setup
+is at the Super Admin-only `/admin/church-calendar/setup`. A staff-only bounded read
+model in `20261110100000_calendar_master_read_model.sql` reads immutable occurrence
+snapshots and operational room reservations, excludes calendar-linked holds from the
+room overlay, and supports date, cycle, ministry, room, resource, scope and visibility
+filters. It caps each response at 5,001 so the page can warn instead of silently
+truncating. Conflict indicators use a bounded response from the existing conflict
+engine; the engine itself still computes its full active set and must be profiled
+before production at realistic scale. No tables or indexes were added.
+
+The new read model was justified by a local 1,200-occurrence fixture: the existing
+per-submission RPC returned all 1,200 rows (615,601 JSON bytes) for a 30-day period
+containing 30 occurrences. No hosted migration or production rollout is implied.
+The follow-up `20261111100000_calendar_master_occupancy.sql` keeps that read intact
+and adds a staff-only version containing each submitted occurrence's immutable
+occupancy. Conflict indicators use the half-open occupancy interval, including
+setup and cleanup, while the calendar continues to display event times. Conflict
+lookup includes the adjacent 24 elapsed hours because setup and cleanup can each
+extend that far beyond an event. The conflict engine still needs scale profiling.
+
+The Conflict Center orders staff results by severity, start time and fingerprint.
+PostgREST returns a range of 26 for each 25-row page so the extra row can identify the
+next page. The range bounds the API response while approvals continue to use the full
+conflict engine and verify the current fingerprint. Recording or updating a decision
+returns staff to the same page.
+
 Stonehill Seventh-day Adventist Church · `https://reservearoom.stonehillchurch.org`
 
 This document started as the Phase 0 architecture plan. It records the decisions every later
@@ -763,6 +866,92 @@ browser is redirected to `/reservation/<REF>?submitted=1`.
   atomic, while service-role rolling materialization uses claim leases, idempotent
   occurrence keys, and per-date exceptions. The protected cron route materializes due
   occurrences before processing email queues.
+
+### Proposed ADR · Church Calendar planning (owner approved Phase 0)
+
+Church Calendar events are separate from operational reservations. Planning uses
+independently revocable per-person grants and sessions, event-level room/resource
+templates, and distinct planning versus operational conflicts. Event ownership derives
+from the ministry plan, and public occurrence identities survive ordinary edits. Only
+Phase 3 occurrence materialization is authorized following Phase 2 approval;
+the remaining architecture and policy gates are documented in
+`docs/CHURCH_CALENDAR_IMPLEMENTATION_PLAN.md`. The calendar design is not deployed.
+
+The Phase 1 review implementation adds five RLS-enabled public tables and a private
+invitation-delivery table in `20261029100000_church_calendar_phase1.sql`. Authenticated
+table reads are limited to Super Admins and safe columns; planner credentials and
+session hashes have no browser-role read grant. Staff and authenticated planner sessions
+can read the active resource catalog without private notes through separately authorized RPCs. Every management
+RPC checks the caller, and mutations serialize against the cycle before checking state;
+invites additionally lock the plan before counting unexpired, unrevoked grants.
+
+Phase 2 appends `20261030100000_calendar_planning_portal.sql`. Planning events,
+schedules and requested room/resource templates remain separate from reservations.
+Each submission copies typed facts and normalized templates into immutable revision
+records, including an explicit empty-plan submission; change requests preserve earlier
+snapshots. Planner RPCs recheck the scoped session, grant, plan, cycle and current
+per-grant policy acknowledgment under locks. The policy gate starts disabled pending
+owner/legal approval of the draft; no unapproved legal language is published. Staff
+submission reads and change requests require an active staff profile. A planner sign-out
+revokes only its current session. No conflict engine, occurrence materialization or
+allocation is implemented in this phase.
+
+The Phase 2 review migration `20261031100000_calendar_phase2_review_fixes.sql`
+preserves selected-date row IDs across edits, tombstones removed dates, snapshots their
+local date/time bounds and logical IDs, and stores an explicit all-day flag. A submitted
+event withdrawn during a requested revision is soft-removed from future submissions;
+earlier snapshots and audit entries remain. Historical dates whose old row was already
+deleted cannot recover their original ID and are assigned a new snapshot identity.
+Planner notification of change requests and submission notifications remain mandatory
+before production release, along with the legal review and policy gate approval.
+
+Phase 3 appends `20261102100000_church_calendar_occurrences.sql`. A transactionally
+executed submission trigger expands typed, immutable inputs into current provisional
+occurrences and immutable per-submission occurrence/request rows. The separate
+calendar matcher never changes the ordinary reservation series' one-year/50-instance
+cap. Per-event generation is limited to 1,200; selected-date UUIDs drive stable lookup
+while occurrence IDs remain random. Removed future occurrences are superseded and
+past records remain historical. Complete drafts have a separately versioned mutable
+projection, and plan-scoped, version-checked exceptions update that projection without
+altering earlier submitted snapshots. All-day end dates are exclusive local midnight
+after the final calendar date. Nonexistent local times fail submission; ambiguous
+fall-back times use PostgreSQL's standard-time (later) instant. Setup and cleanup
+expand the UTC occupancy range in elapsed minutes. No reservation, confirmed resource
+allocation, approval or conflict engine is written in this phase.
+
+Per-person invitation tokens are HMAC-derived from a random seed using a dedicated
+server secret; only the seed and token hash are stored. New links carry the private
+key in the browser fragment, outside the initial HTTP request. The landing page
+reads it in the browser and exchanges it only when the planner selects **Continue**.
+Previously issued query-string links remain supported. The same-origin Server Action
+uses a fail-closed IP/reference rate limit and a service-only
+transaction that checks the exact plan and grant and stores only a new session hash.
+The public plan reference is a separate random UUID, distinct from the internal plan ID.
+The per-plan HttpOnly, SameSite=Lax cookie is Secure in production. Every session read
+checks the session and grant versions, expiries and revocations plus the cycle state and
+deadline. Replacing or revoking one grant invalidates that grant's sessions only.
+Reopening requires an audited Super Admin reason; archiving is terminal in Phase 1.
+Invitations can be sent during Draft. An active link can be exchanged only when the
+cycle is Open and the current time falls within the planning window.
+
+Cycle date/time inputs and all deadline displays use the current `app_settings.timezone`.
+Saving rejects a form rendered for an older timezone, and the database checks the
+expected setting while holding a row lock so a concurrent settings change cannot alter
+the meaning of the submitted times. Removing a participating ministry soft-removes its
+plan, revokes all of that plan's grants and sessions transactionally, and records the
+actor and time in the audit log. Re-adding the ministry reuses its historical plan but
+never revives its old invitations or sessions. The cycle and plan locks serialize
+removal with invitation creation and session exchange.
+
+Each invitation version has a distinct outbox delivery identity. The worker derives the
+link only on the server, never prints the calendar email body, uses one provider
+idempotency key per delivery, and stops uncertain retries after 23 hours so an operator
+can replace and resend. Existing provider idempotency is time-limited; payload changes
+between retries can cause a provider rejection, which is reported as a failed delivery.
+The planner route sends no-store/no-referrer headers and bypasses the service worker.
+Verify hosting and analytics redaction for legacy query-string links and credential
+exchange requests at deployment. The system-email logo loads from the public app
+origin, while invitation links use the destination for their deployment.
 
 ### ADR-31 · Staff lifecycle and Super Admin invariants
 

@@ -8,6 +8,14 @@ export const SYSTEM_EMAIL_EVENTS = [
   "recurring_series_staff_created",
   "recurring_request_received",
   "admin_first_login",
+  "calendar_planner_invited",
+  "calendar_plan_reminder",
+  "calendar_event_approved",
+  "calendar_event_replaced",
+  "calendar_event_cancelled",
+  "calendar_event_occurrence_cancelled",
+  "calendar_plan_submitted",
+  "calendar_plan_changes_requested",
 ] as const;
 export type SystemEmailEvent = (typeof SYSTEM_EMAIL_EVENTS)[number];
 
@@ -62,13 +70,98 @@ export type RecurringRequestEmailData = EmailBrandData & {
   estimatedAttendance: number;
 };
 
+export type CalendarPlannerEmailData = EmailBrandData & {
+  contactName: string;
+  ministryName: string;
+  cycleName: string;
+  opensAt: string;
+  deadline: string;
+  invitationUrl: string;
+};
+
+export type CalendarEventNoticeEmailData = EmailBrandData & {
+  eventTitle: string;
+  ministry: string;
+  cycle: string;
+  revision: number;
+  reason: string | null;
+  occurrenceRange?: string;
+};
+export type CalendarPlanNoticeEmailData = EmailBrandData & {
+  ministry: string;
+  cycle: string;
+  revision: number;
+  reason: string | null;
+};
+export type CalendarReminderEmailData = EmailBrandData & {
+  contactName:string; ministry:string; cycle:string; deadline:string; overdue:boolean;
+};
+
 type Built = { subject: string; element: ReactElement };
 
 export function buildSystemEmail(
   event: SystemEmailEvent,
-  data: RecurringSeriesEmailData | RecurringSeriesStaffEmailData | RecurringRequestEmailData | AdminFirstLoginEmailData,
+  data: RecurringSeriesEmailData | RecurringSeriesStaffEmailData | RecurringRequestEmailData | AdminFirstLoginEmailData | CalendarPlannerEmailData | CalendarEventNoticeEmailData | CalendarPlanNoticeEmailData | CalendarReminderEmailData,
 ): Built {
   switch (event) {
+    case "calendar_plan_reminder": {
+      const reminder=data as CalendarReminderEmailData;
+      return { subject:`Church calendar planning reminder: ${reminder.ministry}`,
+        element:<EmailLayout data={reminder} preview="A ministry calendar plan needs your attention." heading="Calendar planning reminder">
+          <Paragraph>Hi {reminder.contactName},</Paragraph>
+          <Paragraph>{reminder.overdue ? "The planning deadline has passed and your ministry plan has not been submitted." : "Your ministry calendar plan has not yet been submitted."}</Paragraph>
+          <DetailsTable rows={[["Ministry",reminder.ministry],["Planning cycle",reminder.cycle],["Deadline",reminder.deadline]]} />
+          <Paragraph>{reminder.overdue ? "Please contact the church office for help." : "Please use your personal planning invitation to finish and submit your plan. Contact the church office if you need a new invitation."}</Paragraph>
+        </EmailLayout> };
+    }
+    case "calendar_plan_submitted":
+    case "calendar_plan_changes_requested": {
+      const notice = data as CalendarPlanNoticeEmailData;
+      const changes = event === "calendar_plan_changes_requested";
+      return {
+        subject: changes ? `Church calendar changes requested: ${notice.ministry}` : `Church calendar plan submitted: ${notice.ministry}`,
+        element: <EmailLayout data={notice} preview={changes ? "The church office requested changes to your plan." : "A church calendar plan is ready for review."}
+          heading={changes ? "Changes requested to your calendar plan" : "A calendar plan was submitted"}>
+          <Paragraph>{changes ? "The church office requested changes to your submitted plan." : "A ministry submitted its calendar plan for review."}</Paragraph>
+          <DetailsTable rows={[["Ministry",notice.ministry],["Planning cycle",notice.cycle],["Submission",String(notice.revision)]]} />
+          {notice.reason ? <Paragraph>Requested changes: {notice.reason}</Paragraph> : null}
+          <Paragraph>{changes ? "Please use your personal planning link to revise and resubmit the plan." : "Sign in to the administration portal to review the plan."}</Paragraph>
+        </EmailLayout>,
+      };
+    }
+    case "calendar_event_approved":
+    case "calendar_event_replaced":
+    case "calendar_event_cancelled":
+    case "calendar_event_occurrence_cancelled": {
+      const notice = data as CalendarEventNoticeEmailData;
+      const occurrence = event === "calendar_event_occurrence_cancelled";
+      const status = event === "calendar_event_approved" ? "approved" : event === "calendar_event_replaced" ? "updated" : "cancelled";
+      return {
+        subject: `Church calendar ${occurrence ? "event date" : "event"} ${status}: ${notice.eventTitle}`,
+        element: <EmailLayout data={notice} preview={`${notice.eventTitle} was ${status}.`} heading={`Church calendar ${occurrence ? "event date" : "event"} ${status}`}>
+          <Paragraph>{occurrence ? "The church office cancelled one date of this event. Other dates remain unchanged." : `The church office has ${status} this event.`}</Paragraph>
+          <DetailsTable rows={[["Event",notice.eventTitle],["Ministry",notice.ministry],["Planning cycle",notice.cycle],["Submission",String(notice.revision)],["Date",notice.occurrenceRange ?? null]]} />
+          {notice.reason ? <Paragraph>Reason: {notice.reason}</Paragraph> : null}
+          <Paragraph>Please contact the church office if you have questions about this change.</Paragraph>
+        </EmailLayout>,
+      };
+    }
+    case "calendar_planner_invited": {
+      const planner = data as CalendarPlannerEmailData;
+      return {
+        subject: `Church calendar invitation: ${planner.ministryName}`,
+        element: (
+          <EmailLayout data={planner} preview={`You are invited to plan for ${planner.ministryName}.`} heading="Church calendar planning invitation">
+            <Paragraph>Hi {planner.contactName},</Paragraph>
+            <Paragraph>You’re invited to help plan the church calendar for {planner.ministryName}. The planning period is {planner.cycleName}.</Paragraph>
+            <DetailsTable rows={[["Planning opens", planner.opensAt], ["Planning deadline", planner.deadline]]} />
+            <Paragraph>You can use this link once the church office opens planning and the start time has passed.</Paragraph>
+            <Paragraph>Your invitation is personal. Please do not forward this email.</Paragraph>
+            <PrimaryButton href={planner.invitationUrl}>Open your invitation</PrimaryButton>
+          </EmailLayout>
+        ),
+      };
+    }
     case "recurring_series_staff_created": {
       const series = data as RecurringSeriesStaffEmailData;
       return {
@@ -80,8 +173,7 @@ export function buildSystemEmail(
             heading="A recurring reservation was created"
           >
             <Paragraph>
-              A recurring schedule was created for {series.requesterName}. This single message covers every date in
-              the series, so you won&apos;t receive one email per occurrence.
+              A repeating reservation was created for {series.requesterName}. The dates booked so far are listed below.
             </Paragraph>
             {series.capacityWarning ? (
               <Callout title="Over the room's capacity">{series.capacityWarning}</Callout>
@@ -103,8 +195,7 @@ export function buildSystemEmail(
               ]}
             />
             <Paragraph>
-              Later dates are added automatically as they enter the room&apos;s advance-booking window, without further
-              email.
+              The system checks later dates when the room opens for booking. Review the series to see which dates are reserved.
             </Paragraph>
             <PrimaryButton href={series.seriesUrl}>Review the series</PrimaryButton>
           </EmailLayout>
@@ -131,13 +222,12 @@ export function buildSystemEmail(
                 ["Schedule", series.schedule],
                 ["Starts", series.starts],
                 ["Ends", series.ends],
-                ["Confirmed", `${series.occurrenceCount} occurrence${series.occurrenceCount === 1 ? "" : "s"}`],
+                ["Confirmed", `${series.occurrenceCount} date${series.occurrenceCount === 1 ? "" : "s"}`],
                 ["Dates", series.occurrenceSummary],
               ]}
             />
             <Paragraph>
-              Please contact the church office if this schedule needs to change. Future dates will be confirmed as they
-              enter the room&apos;s advance-booking window.
+              We’ll check later dates when the room opens for booking. Please contact the church office to confirm a later date or change this schedule.
             </Paragraph>
             <PrimaryButton href={`${series.appUrl}/availability`}>View room availability</PrimaryButton>
           </EmailLayout>

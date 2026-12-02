@@ -124,7 +124,7 @@ test("the attendance field warns, without blocking, when it exceeds the selected
   await page.locator("#roomId").selectOption(ROOMS.conference.id);
   await expect(page.locator("#estimatedAttendance-description")).toHaveText(`${ROOMS.conference.name} is set up for up to 15 people.`);
   await expect(warning).toBeVisible();
-  await expect(page.getByText("maximum of 15 people, but you entered 500 attendees")).toBeVisible();
+  await expect(page.getByText("This room holds up to 15 people. You entered 500 attendees.")).toBeVisible();
 
   await page.locator("#estimatedAttendance").fill("15");
   await expect(warning).toHaveCount(0);

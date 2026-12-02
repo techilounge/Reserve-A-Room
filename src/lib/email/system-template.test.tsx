@@ -8,6 +8,8 @@ import {
   type RecurringSeriesEmailData,
   type RecurringSeriesStaffEmailData,
 } from "@/emails/system-templates";
+import { getAppUrl, getPublicAppUrl } from "@/lib/app-url";
+import { plannerInvitationUrl } from "@/lib/calendar-planning/invitation-link";
 
 const data: RecurringSeriesEmailData = {
   appUrl: "https://reservearoom.example.org",
@@ -34,6 +36,90 @@ describe("recurring-series summary email", () => {
     expect(html).toContain("https://reservearoom.example.org/availability");
     expect(text).toContain("Saturday, October 10, 2026");
     expect(text).toContain("No end date");
+  });
+});
+
+describe("church calendar planner invitation", () => {
+  it("uses the public logo and keeps the invitation key out of the preview request URL", async () => {
+    const env = { VERCEL_ENV: "preview", VERCEL_BRANCH_URL: "preview.example.org", NEXT_PUBLIC_APP_URL: data.appUrl };
+    const appUrl = getAppUrl(env).origin;
+    const logoUrl = new URL("/branding/stonehill-logo-dark.png", getPublicAppUrl(env)).href;
+    const token = "A".repeat(43);
+    const invitationUrl = plannerInvitationUrl(appUrl, "plan", "grant", token);
+    const built = buildSystemEmail("calendar_planner_invited", {
+      appUrl, logoUrl, appName: data.appName, churchName: data.churchName,
+      contactEmail: data.contactEmail, contactPhone: data.contactPhone,
+      contactName: "Ada <Planner>", ministryName: "Music Ministry", cycleName: "2027 Planning",
+      opensAt: "Oct 30, 2026, 9:00 AM", deadline: "Dec 1, 2026, 5:00 PM",
+      invitationUrl,
+    });
+    const [html, text] = await Promise.all([render(built.element), render(built.element, { plainText: true })]);
+    expect(html).toContain("Ada &lt;Planner&gt;");
+    expect(html).toContain("Music Ministry");
+    expect(html).toContain(logoUrl);
+    expect(html).toContain(`https://preview.example.org/calendar-plan/plan?grant=grant#key=${token}`);
+    expect(text).toContain(invitationUrl);
+    expect(text).toContain("Planning opens");
+    expect(text).toContain("the church office opens planning");
+    expect(text).toContain("Dec 1, 2026, 5:00 PM");
+    expect(text).toContain("do not forward");
+  });
+});
+
+describe("church calendar reminders", () => {
+  it.each([false,true])("renders safe branded reminder with overdue=%s", async overdue => {
+    const built=buildSystemEmail("calendar_plan_reminder",{
+      appUrl:data.appUrl,appName:data.appName,churchName:data.churchName,contactEmail:data.contactEmail,contactPhone:data.contactPhone,
+      contactName:"Ada <Planner>",ministry:"Music Ministry",cycle:"2027 Planning",deadline:"Dec 1, 2026",overdue,
+    });
+    const [html,text]=await Promise.all([render(built.element),render(built.element,{plainText:true})]);
+    expect(html).toContain("Ada &lt;Planner&gt;");
+    expect(text).toContain("Music Ministry");
+    expect(text).toContain("Dec 1, 2026");
+    expect(text).toContain(overdue ? "deadline has passed" : "personal planning invitation");
+    expect(text).not.toContain("token=");
+  });
+});
+
+describe("church calendar event notices", () => {
+  it.each([
+    ["calendar_event_approved", "approved"],
+    ["calendar_event_replaced", "updated"],
+    ["calendar_event_cancelled", "cancelled"],
+    ["calendar_event_occurrence_cancelled", "cancelled"],
+  ] as const)("renders the branded %s notice", async (event, status) => {
+    const built = buildSystemEmail(event, {
+      appUrl: data.appUrl, appName: data.appName, churchName: data.churchName,
+      contactEmail: data.contactEmail, contactPhone: data.contactPhone,
+      eventTitle: "Youth <Night>", ministry: "Youth Ministry", cycle: "2027 Planning", revision: 2,
+      reason: event === "calendar_event_cancelled" || event === "calendar_event_occurrence_cancelled" ? "Schedule changed" : null,
+      ...(event === "calendar_event_occurrence_cancelled" ? { occurrenceRange:"Nov 10, 2027, 10 AM – 11 AM" } : {}),
+    });
+    const [html, text] = await Promise.all([render(built.element), render(built.element, { plainText: true })]);
+    expect(built.subject).toContain(status);
+    expect(html).toContain("Youth &lt;Night&gt;");
+    expect(text).toContain("Youth Ministry");
+    expect(text).toContain("2027 Planning");
+    if (event === "calendar_event_cancelled" || event === "calendar_event_occurrence_cancelled") expect(text).toContain("Schedule changed");
+    if (event === "calendar_event_occurrence_cancelled") expect(text).toContain("Other dates remain unchanged");
+  });
+});
+
+describe("church calendar plan notices", () => {
+  it.each([
+    ["calendar_plan_submitted", "submitted"],
+    ["calendar_plan_changes_requested", "Changes requested"],
+  ] as const)("renders %s in HTML and text", async (event, message) => {
+    const built = buildSystemEmail(event, {
+      appUrl: data.appUrl, appName: data.appName, churchName: data.churchName,
+      contactEmail: data.contactEmail, contactPhone: data.contactPhone,
+      ministry: "Youth <Ministry>", cycle: "2027 Planning", revision: 2,
+      reason: event === "calendar_plan_changes_requested" ? "Please revise the time" : null,
+    });
+    const [html, text] = await Promise.all([render(built.element), render(built.element, { plainText: true })]);
+    expect(html).toContain("Youth &lt;Ministry&gt;");
+    expect(text.toLowerCase()).toContain(message.toLowerCase());
+    if (event === "calendar_plan_changes_requested") expect(text).toContain("Please revise the time");
   });
 });
 

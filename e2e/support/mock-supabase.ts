@@ -16,6 +16,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import http from "node:http";
 
+import { LEGAL_DOCUMENT_VERSIONS } from "../../src/lib/legal.ts";
 import { createRoom, createTestDb, insertReservation, localTime, roomId } from "../../supabase/tests/support/db.ts";
 
 import { PENDING_INVITEE, TEST_ACCOUNTS, TEST_JWT_SECRET, TEST_PASSWORD, TEST_SERVICE_KEY } from "./accounts.ts";
@@ -156,6 +157,34 @@ const server = http.createServer(async (req, res) => {
         ),
       );
     }
+    // Test-only helper. Never available in the application or a deployed environment.
+    if (url.pathname === "/qa/calendar-invitation") {
+      const email = url.searchParams.get("email");
+      const { rows } = await db.query<{ id: string; plan_id: string; version: number; seed: string }>(
+        "select a.id, p.reference_code as plan_id, a.version, encode(a.token_seed, 'hex') as seed from public.calendar_plan_access a join public.ministry_calendar_plans p on p.id = a.plan_id where a.contact_email = $1 and a.revoked_at is null order by a.created_at desc limit 1", [email],
+      );
+      if (!rows[0]) return send(404, { error: "No invitation" });
+      const a = rows[0];
+      const token = createHmac("sha256", "e2e-calendar-plan-link-secret-only-for-tests")
+        .update(`church-calendar-planner-v1:${a.id}:${a.version}:${a.seed}`).digest("base64url");
+      return send(200, { plan: a.plan_id, grant: a.id, token });
+    }
+    if (url.pathname === "/qa/timezone" && req.method === "POST") {
+      const { timezone } = await readBody(req) as { timezone?: string };
+      if (timezone !== "America/Chicago" && timezone !== "America/New_York") return send(400, { error: "Invalid test timezone" });
+      await db.query("update public.app_settings set timezone = $1", [timezone]);
+      return send(200, { ok: true });
+    }
+    if (url.pathname === "/qa/calendar-cycle") {
+      return send(200, await json("select to_jsonb(c) as j from public.calendar_cycles c where c.name = $1", [url.searchParams.get("name")]));
+    }
+    if (url.pathname === "/qa/calendar-legal" && req.method === "POST") {
+      const { enabled } = await readBody(req) as { enabled?: boolean };
+      await db.query("update private.calendar_planner_policies set enabled = $1, privacy_version = $2, terms_version = $3", [
+        enabled === true, LEGAL_DOCUMENT_VERSIONS.privacy, LEGAL_DOCUMENT_VERSIONS.terms,
+      ]);
+      return send(200, { ok: true });
+    }
     // --- auth ---
     if (url.pathname === "/auth/v1/token" && req.method === "POST") {
       const body = await readBody(req);
@@ -259,10 +288,26 @@ const server = http.createServer(async (req, res) => {
       });
       return res.end(JSON.stringify(rows));
     }
+    if (req.method === "GET" && url.pathname === "/rest/v1/calendar_plan_access") {
+      return send(200, await jsonAs(req, `select coalesce(jsonb_agg(jsonb_build_object(
+        'id', id, 'plan_id', plan_id, 'contact_name', contact_name, 'contact_email', contact_email,
+        'contact_phone', contact_phone, 'label', label, 'version', version, 'expires_at', expires_at,
+        'revoked_at', revoked_at, 'created_at', created_at)), '[]') as j from public.calendar_plan_access`));
+    }
+    const calendarTable = url.pathname.match(/^\/rest\/v1\/(calendar_cycles|ministry_calendar_plans|calendar_resources)$/);
+    if (req.method === "GET" && calendarTable) {
+      return send(200, await jsonAs(req, `select coalesce(jsonb_agg(to_jsonb(t)), '[]') as j from public.${calendarTable[1]} t`));
+    }
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (req.method === "POST" && rpc) {
       let body = "";
       for await (const chunk of req) body += chunk;
+      if (rpc[1] === "calendar_list_conflicts") {
+        const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        return send(200, await jsonAs(req, `select coalesce(jsonb_agg(to_jsonb(t) order by classification, starts_at, fingerprint), '[]') as j
+          from (select * from public.calendar_list_conflicts() order by classification, starts_at, fingerprint limit $1 offset $2) t`, [limit, offset]));
+      }
       const args = JSON.parse(body || "{}") as Record<string, unknown>;
       const names = Object.keys(args);
       const argList = names.map((n, i) => `${n} => $${i + 1}`).join(", ");

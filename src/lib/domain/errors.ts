@@ -93,7 +93,7 @@ export function friendlyMessage(kind: AppErrorKind, context: ErrorContext = {}):
     case "in_use":
       return "This is still in use, so it can't be removed. Archive it instead.";
     case "database_update_required":
-      return "This feature needs the latest database update before it can be used. Please contact the site administrator.";
+      return "This feature needs a site update. Please contact the site administrator.";
     case "unexpected":
       return "Something went wrong. Please try again. If the problem continues, contact the church office.";
   }

@@ -19,6 +19,7 @@ export function isEmailEvent(value: string): value is EmailEvent {
 /** Shared identity/contact fields used by every branded email. */
 export type EmailBrandData = {
   appUrl: string;
+  logoUrl?: string;
   appName: string;
   churchName: string;
   contactEmail: string | null;
