@@ -57,7 +57,7 @@ test("staff creates and ends a weekly recurring reservation series", async ({ br
   await expect(page.getByText(`${formatCompactDate(startDate)} · Available`, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Create recurring series" }).click();
 
-  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+\?created=1$/);
+  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: ROOMS.conference.name })).toBeVisible();
   await expect(page.getByText("Recurring series created. All dates shown below are confirmed.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Confirmed occurrences" })).toBeVisible();
@@ -94,7 +94,7 @@ test("staff creates a second-and-fourth-Saturday monthly series and sees its bou
   );
 
   await page.getByRole("button", { name: "Create recurring series" }).click();
-  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+\?created=1$/);
+  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: ROOMS.hall.name })).toBeVisible();
   await expect(page.getByText(/The second and fourth Saturdays of every month, 2:00 PM/)).toBeVisible();
   await context.close();
@@ -167,24 +167,27 @@ test("a conflict found after preview prevents the entire series", async ({ brows
   const admin = await adminContext.newPage();
   const firstDate = nextSaturday();
   const conflictDate = addDaysToLocalDate(firstDate, 7);
+  // Keep clear of the same-room double-booking fixture, which can fall on either Saturday.
+  const start = "20:00";
+  const end = "21:00";
 
   await fillStaffReservation(admin, {
     roomId: ROOMS.conference.id,
     date: firstDate,
-    start: "16:00",
-    end: "17:00",
+    start,
+    end,
   });
   await admin.locator("#repeat").selectOption("weekly");
   await admin.getByRole("button", { name: "Preview schedule" }).click();
-  await expect(admin.getByText(/Every week on Saturday, 4:00 PM/)).toBeVisible();
+  await expect(admin.getByText(/Every week on Saturday, 8:00 PM/)).toBeVisible();
 
   const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await goToReview(guestPage, {
     room: ROOMS.conference.slug,
     date: conflictDate,
-    start: "16:00",
-    end: "17:00",
+    start,
+    end,
     guest: guest({ email: "conflict@example.org" }),
   });
   await guestPage.getByRole("button", { name: "Reserve Room" }).click();

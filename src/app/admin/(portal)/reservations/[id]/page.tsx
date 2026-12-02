@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck, Mail, Pencil, Phone, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Mail, Pencil, Phone, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +11,7 @@ import { ApprovalBadge, FoodPolicyBadge } from "@/components/rooms/policy-badges
 import { CapacityWarning } from "@/components/reservations/capacity-warning";
 import { DetailList } from "@/components/reservations/detail-list";
 import { StatusBadge } from "@/components/reservations/status-badge";
+import { ActionToast } from "@/components/ui/action-toast";
 import { Button } from "@/components/ui/button";
 import { formatInstant, formatLongDate, formatTimeRange, toLocalParts } from "@/lib/datetime";
 import { getCalendarReservationLink, getReservation, getReservationEmails, type EmailLogRow } from "@/lib/data/admin";
@@ -52,10 +53,8 @@ export default async function AdminReservationPage({ params, searchParams }: Pag
       </Link>
 
       {flags.updated === "1" || flags.created === "1" ? (
-        <p role="status" className="flex items-center gap-2 rounded-lg border border-success-border bg-success-soft p-3 text-sm text-success-soft-foreground">
-          <CircleCheck className="size-4 shrink-0" aria-hidden />
-          {flags.created === "1" ? "Reservation created and confirmed." : "Reservation updated."}
-        </p>
+        <ActionToast message={flags.created === "1" ? "Reservation created and confirmed." : "Reservation updated."}
+          param={flags.created === "1" ? "created" : "updated"} />
       ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

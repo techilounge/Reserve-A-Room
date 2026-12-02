@@ -174,6 +174,11 @@ Phase 2 adds the invitation-scoped planning portal, draft events and schedules,
 requested rooms and resources, immutable submission revisions, and the staff
 `/admin/calendar-submissions` list. Requests are proposals: they do not create
 reservations or allocate resources. Planners can sign out on shared computers.
+The event editor guides planners through **Event details**, **Dates and times**,
+and **Requests and sharing**. Planners can save a draft and return later.
+In **Calendar Setup**, choose **Create a cycle**, **Manage cycles**, or **Resources**.
+In **Manage cycles**, select one cycle and search or expand its ministry rows
+to find invitation controls.
 The planner policy gate defaults to disabled. The church approved the planner additions
 to the Privacy Policy and Terms of Service effective November 29, 2026. Enable the
 planner policy using the matching published versions during the reviewed release.

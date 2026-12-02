@@ -30,6 +30,8 @@ If `docs/ENHANCEMENTS_IMPLEMENTATION_PLAN.md` is missing, recreate it from the s
 - Write screens, instructions, errors, and emails for church visitors, ministry planners,
   and staff who may have no technical background. Name the action using the exact button
   label. When something goes wrong, explain what happened and give an available next step.
+- Design for volunteers who use the app occasionally. Show the next action clearly,
+  ask only for details that apply, and preserve entries when users go back.
 - Keep infrastructure names, configuration variables, raw errors, and developer tools in
   maintainer documentation or diagnostics. Use plain status labels such as “Waiting to
   send.” Show a short help code when it is useful to the person providing support.
@@ -249,6 +251,31 @@ Verification completed for that fix before commit:
   `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED` must remain unset or false in Production
   until the separate subscription rollout. Verify both feed routes are disabled
   before enabling the approved planner policy.
+- **Production split launch — 2026-12-01 Central:** PR #1 merged as `df5153b`,
+  and Vercel successfully deployed it to the live domain. Typecheck, lint, 260
+  unit tests, 217 database tests, and all 125 browser tests passed on `0d35f17`.
+  The live calendar, reservations, availability, and approved legal pages loaded.
+  Both subscription feeds returned 404 and the subscription help article was
+  unavailable. The planner policy is enabled with both versions set to
+  `2026-11-29`. The 2027 Church Calendar is the one active open cycle. Live
+  Calendar Setup, Conflict Center, and Calendar Plans were verified in the staff
+  session. Next: validate Google Calendar refresh and cancellation independently
+  before enabling external subscriptions.
+- **Planner and Calendar Setup follow-up — 2026-12-02:** The `codex/planner-workflow` review branch gives
+  planners a three-step editor with contextual help, draft saving and field
+  visibility based on location, schedule and public sharing. The save action
+  drops inactive form fields and fills in the end date for one-day events.
+  Calendar Setup splits cycle creation, cycle management and resources into
+  separate views, with a cycle selector and searchable ministry groups.
+  The shared toast component styles short-lived feedback across the app.
+  Help Center instructions use the new navigation. No database migration is
+  needed for these changes. Typecheck, lint, 260 unit tests, and 18 focused
+  Chromium tests against an isolated production build passed. The review branch
+  deploys to Vercel Preview. Production remains on the December 1 release.
+- The owner authorized merging the planner workflow after the invitation toast
+  correction. Calendar Setup gives the existing email worker a brief window to
+  confirm sending and continues the same attempt if it takes longer. The toast
+  reflects the observed result. The existing retry job backs up delivery.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

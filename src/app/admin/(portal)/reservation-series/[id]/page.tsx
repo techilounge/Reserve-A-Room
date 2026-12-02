@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { EndSeriesButton } from "@/components/admin/end-series-button";
 import { StatusBadge } from "@/components/reservations/status-badge";
+import { ActionToast } from "@/components/ui/action-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatInstant, formatLongDate, formatTimeRange, normalizeTime } from "@/lib/datetime";
 import { getReservationSeries } from "@/lib/data/admin";
@@ -44,10 +45,7 @@ export default async function ReservationSeriesPage({ params, searchParams }: Pa
       </Link>
 
       {flags.created === "1" ? (
-        <p role="status" className="flex items-center gap-2 rounded-lg border border-success-border bg-success-soft p-3 text-sm text-success-soft-foreground">
-          <CircleCheck className="size-4 shrink-0" aria-hidden />
-          Recurring series created. All dates shown below are confirmed.
-        </p>
+        <ActionToast message="Recurring series created. All dates shown below are confirmed." param="created" />
       ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

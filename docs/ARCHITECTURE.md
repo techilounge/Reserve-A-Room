@@ -905,6 +905,13 @@ deleted cannot recover their original ID and are assigned a new snapshot identit
 Planner notification of change requests and submission notifications remain mandatory
 before production release, along with the legal review and policy gate approval.
 
+The planner editor keeps entries while navigating among its three steps. Dynamic
+steps disable inactive inputs. The save action also applies location, visibility,
+and schedule choices before passing the draft to the existing planner RPC.
+Calendar Setup retains the selected cycle and ministry after staff actions through
+route parameters. The shared toast renderer presents short-lived action feedback.
+The existing planner and staff permission checks still guard both workflows.
+
 Phase 3 appends `20261102100000_church_calendar_occurrences.sql`. A transactionally
 executed submission trigger expands typed, immutable inputs into current provisional
 occurrences and immutable per-submission occurrence/request rows. The separate

@@ -66,11 +66,13 @@ export default async function CalendarSubmissions({ searchParams }: { searchPara
               {event.day_of_month !== null ? ` · day ${event.day_of_month}` : ""}
               {event.month_of_year !== null ? ` · month ${event.month_of_year}` : ""}</p> : null}
             {event.dates.length ? <div><p>Selected dates:</p><ul className="list-inside list-disc">{event.dates.map(date => <li key={date.id}>{date.start_date} to {date.end_date} · {event.all_day ? "All day" : `${date.start_time}–${date.end_time}`}</li>)}</ul></div> : null}
-            <p>Location: {event.location_type} · Expected attendance: {event.estimated_attendance}</p>
+            <p>Location: {event.location_type}{event.location_type === "church" ? ` · Expected attendance: ${event.estimated_attendance}` : ""}</p>
             {event.offsite_location ? <p>Offsite location: {event.offsite_location}</p> : null}
             {event.virtual_url ? <p className="break-all">Online meeting link: {event.virtual_url}</p> : null}
             <p>Scope: {event.scope} · Visibility: {event.visibility} · Protection requested: {event.protection}</p>
-            <p>Food or drinks: {event.food_drinks_planned ? "Yes" : "No"} · Setup: {event.setup_minutes} minutes · Cleanup: {event.cleanup_minutes} minutes</p>
+            {event.location_type === "church" || event.food_drinks_planned || event.setup_minutes || event.cleanup_minutes
+              ? <p>Food or drinks: {event.food_drinks_planned ? "Yes" : "No"} · Setup: {event.setup_minutes} minutes · Cleanup: {event.cleanup_minutes} minutes</p>
+              : null}
             {event.public_contact_name || event.public_contact_email ? <p>Public contact: {event.public_contact_name} {event.public_contact_email}</p> : null}
             {event.description ? <p className="whitespace-pre-wrap">Description: {event.description}</p> : null}
             {event.public_description ? <p className="whitespace-pre-wrap">Public description: {event.public_description}</p> : null}

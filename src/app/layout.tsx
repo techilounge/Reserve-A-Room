@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <ThemeProvider>
           {children}
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster />
           <ServiceWorkerRegistration />
         </ThemeProvider>
       </body>

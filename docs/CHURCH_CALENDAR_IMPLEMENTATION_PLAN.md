@@ -133,6 +133,32 @@ are absent, and both public feed endpoints return 404. Verify the Google Calenda
 update and cancellation on the existing isolated subscription before enabling
 the feeds in a later rollout. No schema change is required for the split launch.
 
+**Live split launch — 2026-12-01 Central:** GitHub merged PR #1 as `df5153b`.
+Vercel deployed the merge to the live domain. The public calendar, reservation
+and availability pages, and the approved legal pages passed live checks. Both
+feeds returned 404, and the subscription guide was unavailable. The live
+planner policy returned enabled with `2026-11-29` for both documents and
+one active open cycle, the 2027 Church Calendar. The release checks passed
+260 unit tests, 217 database tests, and all 125 browser tests.
+
+**Planner and Calendar Setup follow-up — 2026-12-02:** The event form divides
+work into Event details, Dates and times, and Requests and sharing. Planners can
+save a draft early and use Back without losing entries. Location controls room
+and setup fields, schedule type controls date inputs, and public visibility
+controls public descriptions and contact details. Calendar Setup offers Manage
+cycles, Create a cycle, and Resources. Select one cycle and search its ministry
+list. Invitation actions return to the selected ministry. Shared notifications
+use semantic colors and dismiss automatically. The Help Center follows the
+updated steps. Review the follow-up on the `codex/planner-workflow` Vercel Preview.
+It requires no migration and is pending production release.
+Typecheck, lint, 260 unit tests, and all 18 focused Chromium tests passed on
+the updated workflows using the isolated production-mode build.
+
+The owner approved merging the follow-up after correcting invitation feedback.
+Calendar Setup shows **Invitation resent** once the provider accepts a
+replacement. A failed send shows a warning. If sending takes longer, the page
+confirms that the link was replaced and points staff to the email status.
+
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve
 the approved planner wording and effective date. Then enable the planner policy in
