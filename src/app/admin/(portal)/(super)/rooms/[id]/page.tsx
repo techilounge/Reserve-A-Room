@@ -1,10 +1,11 @@
-import { ArrowLeft, CircleCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { RoomEditor } from "@/components/admin/room-editor";
 import { PageHeader } from "@/components/layout/page-header";
+import { ActionToast } from "@/components/ui/action-toast";
 import { loadCatalog } from "@/lib/data/catalog";
 import { getRoomImagePaths, listAmenities, listRooms } from "@/lib/data/super";
 import { isSupabaseConfigured } from "@/lib/env/public";
@@ -30,10 +31,7 @@ export default async function EditRoomPage({ params, searchParams }: PageProps<"
         All rooms
       </Link>
       {created === "1" ? (
-        <p role="status" className="flex items-center gap-2 rounded-lg border border-success-border bg-success-soft p-3 text-sm text-success-soft-foreground">
-          <CircleCheck className="size-4 shrink-0" aria-hidden />
-          Room created successfully.
-        </p>
+        <ActionToast message="Room created." param="created" />
       ) : null}
       <PageHeader
         title={room.name}

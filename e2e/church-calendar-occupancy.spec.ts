@@ -16,7 +16,7 @@ test("master calendar associates setup and cleanup conflicts with the correct da
   const first = target.toISOString().slice(0, 10);
   const second = new Date(target.getTime() + 86400000).toISOString().slice(0, 10);
   try {
-    await page.goto("/admin/church-calendar/setup");
+    await page.goto("/admin/church-calendar/setup?tab=create");
     const create = page.getByRole("region", { name:"Create a planning cycle" });
     await create.getByLabel("Cycle name").fill("Occupancy regression cycle");
     await create.getByLabel("Calendar start").fill(day(0));
@@ -29,7 +29,7 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await cycle.getByLabel("Participating ministry").selectOption({ index:1 });
     await cycle.getByRole("button", { name:"Add ministry" }).click();
     await cycle.getByText("Invite a planner").click();
-    const invitation = cycle.locator("details").filter({ hasText:"Invite a planner" });
+    const invitation = cycle.locator('details:has(> summary:text-is("Invite a planner"))');
     await invitation.getByLabel("Name", { exact:true }).fill("Occupancy Planner");
     await invitation.getByLabel("Email").fill("occupancy-planner@example.org");
     await invitation.getByRole("button", { name:"Send invitation" }).click();
@@ -44,11 +44,10 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText:"Add an event" });
     await editor.getByLabel("Event title").fill("Occupancy repeated event");
-    await editor.getByLabel("Setup minutes").fill("30");
-    await editor.getByLabel("Cleanup minutes").fill("30");
+    await editor.getByRole("button", { name:"Continue" }).click();
     await editor.getByLabel("Schedule type").selectOption("specific_dates");
     await editor.getByLabel("Start date", { exact:true }).first().fill(first);
-    await editor.getByLabel("End date (same as start for one day)").fill(second);
+    await editor.getByLabel("Schedule end date").fill(second);
     for (const [index, date] of [[1, first], [2, second]] as const) {
       await editor.getByRole("button", { name:"Add selected date" }).click();
       const selected = editor.getByRole("group", { name:`Selected date ${index}` });
@@ -57,6 +56,10 @@ test("master calendar associates setup and cleanup conflicts with the correct da
       await selected.getByLabel("Start time").fill("14:00");
       await selected.getByLabel("End time").fill("15:00");
     }
+    await editor.getByRole("button", { name:"Continue" }).click();
+    await editor.getByText("Setup, cleanup and scheduling needs").click();
+    await editor.getByLabel("Setup minutes").fill("30");
+    await editor.getByLabel("Cleanup minutes").fill("30");
     await editor.getByRole("checkbox", { name:"Conference Room" }).check();
     await editor.getByRole("button", { name:"Save event" }).click();
     await expect(planner.getByText(/Occupancy repeated event · CAL-/)).toBeVisible();
@@ -64,10 +67,11 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     for (const [title, start, end] of [["Setup overlap", "13:00", "13:45"], ["Cleanup overlap", "15:15", "16:00"]]) {
       await planner.getByText("Add an event").click();
       await editor.getByLabel("Event title").fill(title);
+      await editor.getByRole("button", { name:"Continue" }).click();
       await editor.getByLabel("Start date", { exact:true }).first().fill(first);
-      await editor.getByLabel("End date (same as start for one day)").fill(first);
       await editor.getByLabel("Start time", { exact:true }).fill(start);
       await editor.getByLabel("End time", { exact:true }).fill(end);
+      await editor.getByRole("button", { name:"Continue" }).click();
       await editor.getByRole("checkbox", { name:"Conference Room" }).check();
       await editor.getByRole("button", { name:"Save event" }).click();
       await expect(planner.getByText(new RegExp(`${title} · CAL-`))).toBeVisible();
@@ -94,7 +98,7 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await expect(page.getByRole("link", { name:/Occupancy repeated event/ })).toHaveCount(1);
     await expect(page.getByRole("link", { name:/Occupancy repeated event/ })).not.toContainText("Conflict or warning");
 
-    await page.goto("/admin/church-calendar/setup");
+    await page.goto("/admin/church-calendar/setup?tab=create");
     const nextCreate=page.getByRole("region",{name:"Create a planning cycle"});
     await nextCreate.getByLabel("Cycle name").fill("Copied plans cycle");
     await nextCreate.getByLabel("Calendar start").fill(day(70));
@@ -109,9 +113,9 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await next.getByText("Copy events from an earlier plan").click();
     await next.getByLabel("Earlier plan").selectOption({label:"Occupancy regression cycle"});
     await next.getByRole("button",{name:"Copy drafts"}).click();
-    await expect(page.getByRole("status")).toContainText("3 event(s) copied as drafts");
+    await expect(page.locator("[data-sonner-toaster]").getByText(/3 event\(s\) copied as drafts/)).toBeVisible();
     await next.getByText("Invite a planner").click();
-    const nextInvite=next.locator("details").filter({hasText:"Invite a planner"});
+    const nextInvite=next.locator('details:has(> summary:text-is("Invite a planner"))');
     await nextInvite.getByLabel("Name",{exact:true}).fill("Copy Planner");
     await nextInvite.getByLabel("Email").fill("copy-planner@example.org");
     await nextInvite.getByRole("button",{name:"Send invitation"}).click();
@@ -124,16 +128,16 @@ test("master calendar associates setup and cleanup conflicts with the correct da
     await expect(planner.getByText(/Occupancy repeated event · CAL-.*Date needs confirmation/)).toBeVisible();
     await planner.getByText(/Occupancy repeated event · CAL-/).click();
     const copied=planner.locator("details").filter({hasText:/Occupancy repeated event · CAL-/});
+    await copied.getByRole("button", { name:"Continue" }).click();
     await expect(copied.getByLabel("Start date",{exact:true}).first()).toHaveValue("");
-    await expect(copied.getByRole("checkbox",{name:"Conference Room"})).not.toBeChecked();
     await copied.getByLabel("Start date",{exact:true}).first().fill(day(100));
-    await copied.getByLabel("End date (same as start for one day)").fill(day(100));
     await copied.getByLabel("Start time",{exact:true}).fill("14:00");
     await copied.getByLabel("End time",{exact:true}).fill("15:00");
+    await copied.getByRole("button", { name:"Continue" }).click();
+    await expect(copied.getByRole("checkbox",{name:"Conference Room"})).not.toBeChecked();
     await copied.getByRole("button",{name:"Save event"}).click();
     const copiedSummary = copied.locator("summary").first();
     await expect(copiedSummary.locator("time")).toHaveAttribute("datetime", day(100));
-    await copiedSummary.click();
     await expect(copied.getByRole("checkbox",{name:"I reviewed these dates for this planning cycle."})).toBeVisible();
     await copied.getByRole("checkbox",{name:"I reviewed these dates for this planning cycle."}).check();
     await copied.getByRole("button",{name:"Confirm dates reviewed"}).click();

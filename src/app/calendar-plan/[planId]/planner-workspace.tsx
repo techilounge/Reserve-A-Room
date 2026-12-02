@@ -2,6 +2,7 @@ import { CalendarPlus, ChevronDown, CircleCheck, ClipboardList } from "lucide-re
 import Link from "next/link";
 
 import { Textarea } from "@/components/ui/textarea";
+import { ActionToast } from "@/components/ui/action-toast";
 import { formatMediumDate, formatTimeRange, type LocalDate, type LocalTime } from "@/lib/datetime";
 
 import { submitPlannerPlan } from "./actions";
@@ -31,14 +32,15 @@ function isReady(event: PlannerEvent) {
   return s.frequency === "daily" || s.frequency === "weekdays";
 }
 
-export function PlannerWorkspace({ plan, timezone, portal, conflictEvents, submitted }: {
-  plan: string; timezone: string; portal: PlannerPortal; conflictEvents: Set<string> | null; submitted: boolean;
+export function PlannerWorkspace({ plan, timezone, portal, conflictEvents, submitted, eventSaved }: {
+  plan: string; timezone: string; portal: PlannerPortal; conflictEvents: Set<string> | null; submitted: boolean; eventSaved?: string;
 }) {
   const editable = portal.status !== "submitted";
   const eventCount = portal.events.length;
   const ready = portal.events.filter(isReady).length;
 
   return <div className="space-y-4">
+    {eventSaved ? <ActionToast key={eventSaved} message="Event saved to your plan." param="eventSaved" /> : null}
     {submitted && !editable ? <div role="status" className="flex items-start gap-2 rounded-xl border border-success-border bg-success-soft p-4 text-success-soft-foreground">
       <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden /> Your plan was submitted to the church office.
     </div> : null}
@@ -72,12 +74,12 @@ export function PlannerWorkspace({ plan, timezone, portal, conflictEvents, submi
               {conflictEvents?.has(event.id) ? <p>Some dates or requests need church office review. Contact the office for help.</p> : null}
               <p className="text-sm">Requested rooms: {event.rooms.map(id => portal.rooms.find(room => room.id === id)?.name ?? "Unavailable room").join(", ") || "None"}</p>
               <Link className="inline-block text-sm font-medium underline underline-offset-4" href={`/calendar-plan/${plan}/occurrences/${event.id}`}>View dates and requests</Link>
-              {editable ? <EventForm plan={plan} timezone={timezone} catalog={portal} event={event} /> : null}
+              {editable ? <EventForm key={event.draft_version} plan={plan} timezone={timezone} catalog={portal} event={event} /> : null}
             </div>
           </details>
         </li>;
       })}</ul> : <p className="mt-2 text-muted-foreground">{editable ? "Add the events your ministry wants to include in this plan." : "Your plan was submitted without any events."}</p>}
-      {editable ? <details className="group mt-4 rounded-xl border border-input bg-background">
+      {editable ? <details key={eventCount} className="group mt-4 rounded-xl border border-input bg-background">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-2 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           <CalendarPlus className="size-5 text-gold-text" aria-hidden /> Add an event
           <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />

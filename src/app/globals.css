@@ -261,3 +261,34 @@
     padding-inline: 2rem;
   }
 }
+
+/* Shared feedback for public, planner, and staff workflows. */
+[data-sonner-toast].app-toast[data-styled="true"] {
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.875rem 2.75rem 0.875rem 1rem;
+  border-inline-start-width: 4px;
+  box-shadow: 0 12px 30px -14px rgb(0 0 0 / 35%);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+[data-sonner-toast].app-toast [data-icon] {
+  margin: 0.125rem 0 0;
+  color: inherit;
+}
+
+[data-sonner-toast].app-toast[data-rich-colors="true"][data-type] {
+  border-inline-start-color: currentColor;
+}
+
+[data-sonner-toast].app-toast[data-styled="true"] [data-close-button] {
+  inset: 0.625rem 0.5rem auto auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  transform: none;
+  border: 0;
+  color: inherit;
+}

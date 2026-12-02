@@ -46,7 +46,7 @@ const planErrors: Record<string, string> = {
 
 export default async function PlannerInvitationPage({ params, searchParams }: {
   params: Promise<{ planId: string }>;
-  searchParams: Promise<{ grant?: string; token?: string; error?: string; signedOut?: string; submitted?: string }>;
+  searchParams: Promise<{ grant?: string; token?: string; error?: string; signedOut?: string; submitted?: string; eventSaved?: string }>;
 }) {
   const [{ planId }, search] = await Promise.all([params, searchParams]);
   const planPath = `/calendar-plan/${planId}`;
@@ -114,7 +114,7 @@ export default async function PlannerInvitationPage({ params, searchParams }: {
           {error ? <p role="alert" className="mt-4 rounded-xl border border-danger-border bg-danger-soft p-4 text-sm text-danger-soft-foreground">{error}</p> : null}
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="min-w-0">
-              {portal ? <PlannerWorkspace plan={planId} portal={portal} timezone={context.timezone} conflictEvents={conflictEvents} submitted={search.submitted === "1"} />
+              {portal ? <PlannerWorkspace plan={planId} portal={portal} timezone={context.timezone} conflictEvents={conflictEvents} submitted={search.submitted === "1"} eventSaved={typeof search.eventSaved === "string" ? search.eventSaved : undefined} />
                 : policyAccepted === false ? <PlanningAgreement plan={planId} />
                 : <PlanningAvailability path={planPath} unavailable={loadFailed} />}
             </div>

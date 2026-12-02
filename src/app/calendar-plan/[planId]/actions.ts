@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -165,6 +166,10 @@ export async function savePlannerDraft(_previous: { error: string }, form: FormD
     return { error: "Choose every weekday or every year for this schedule." };
   }
   const allDay = form.has("all_day");
+  const location = value("location_type");
+  const onsite = location === "church";
+  const visibility = value("visibility");
+  const sharingPublicly = visibility === "public";
   const dateIds = form.getAll("date_id").map(String);
   const dateStarts = form.getAll("date_start").map(String);
   const dateEnds = form.getAll("date_end").map(String);
@@ -174,13 +179,19 @@ export async function savePlannerDraft(_previous: { error: string }, form: FormD
     return { error: "Check the selected dates and try again." };
   }
   const data = {
-    draft_version: optionalNumber("draft_version"), title: value("title"), description: value("description"), public_description: value("public_description"),
-    category: value("category"), scope: value("scope"), protection: value("protection"), visibility: value("visibility"),
-    location_type: value("location_type"), offsite_location: value("offsite_location"), virtual_url: value("virtual_url"),
-    estimated_attendance: Number(value("estimated_attendance")), food_drinks_planned: form.has("food_drinks_planned"),
-    setup_minutes: Number(value("setup_minutes") || 0), cleanup_minutes: Number(value("cleanup_minutes") || 0),
-    public_contact_name: value("public_contact_name"), public_contact_email: value("public_contact_email"), requester_notes: value("requester_notes"),
-    schedule: { kind, timezone: value("timezone"), all_day: allDay, start_date: value("start_date"), end_date: value("end_date"),
+    draft_version: optionalNumber("draft_version"), title: value("title"), description: value("description"),
+    public_description: sharingPublicly ? value("public_description") : "",
+    category: value("category"), scope: value("scope"), protection: onsite ? value("protection") : "normal", visibility,
+    location_type: location, offsite_location: location === "offsite" ? value("offsite_location") : "",
+    virtual_url: location === "virtual" ? value("virtual_url") : "",
+    // The draft schema requires a positive attendance count, even without a room request.
+    estimated_attendance: onsite ? Number(value("estimated_attendance")) : 1,
+    food_drinks_planned: onsite && form.has("food_drinks_planned"),
+    setup_minutes: onsite ? Number(value("setup_minutes") || 0) : 0, cleanup_minutes: onsite ? Number(value("cleanup_minutes") || 0) : 0,
+    public_contact_name: sharingPublicly ? value("public_contact_name") : "",
+    public_contact_email: sharingPublicly ? value("public_contact_email") : "", requester_notes: value("requester_notes"),
+    schedule: { kind, timezone: value("timezone"), all_day: allDay, start_date: value("start_date"),
+      end_date: kind === "one_time" ? value("start_date") : value("end_date"),
       start_time: value("start_time"), end_time: value("end_time"), frequency: kind === "recurring" ? frequency : null,
       interval_count: kind === "recurring" ? fixedInterval ? 1 : optionalNumber("interval_count") : null,
       weekdays: kind === "recurring" && frequency === "weekly" ? form.getAll("weekdays").map(Number) : null,
@@ -191,7 +202,7 @@ export async function savePlannerDraft(_previous: { error: string }, form: FormD
       month_of_year: kind === "recurring" && ["yearly_date", "yearly_nth_weekday"].includes(frequency ?? "") ? optionalNumber("month_of_year") : null },
     dates: kind === "specific_dates" ? dateIds.map((id, i) => ({ id, start_date: dateStarts[i], end_date: dateEnds[i],
       start_time: allDay ? "" : dateStartTimes[i], end_time: allDay ? "" : dateEndTimes[i] })) : [],
-    rooms: form.getAll("rooms").map(String), ministries: form.getAll("ministries").map(String),
+    rooms: onsite ? form.getAll("rooms").map(String) : [], ministries: form.getAll("ministries").map(String),
     resources: form.getAll("resources").map(String).map(resource => ({ id: resource, quantity: Number(value(`resource_quantity_${resource}`) || 1), notes: value(`resource_notes_${resource}`) })),
   };
   const { error } = await createSupabaseServiceClient().rpc("calendar_save_event_draft", {
@@ -208,5 +219,6 @@ export async function savePlannerDraft(_previous: { error: string }, form: FormD
       "This plan has been submitted."];
     return { error: safeMessages.includes(error.message) ? error.message : "Check your event details and dates, then try again. Your entries are still here." };
   }
-  redirect(`/calendar-plan/${plan}`);
+  revalidatePath(`/calendar-plan/${plan}`);
+  redirect(`/calendar-plan/${plan}?eventSaved=${crypto.randomUUID()}`);
 }

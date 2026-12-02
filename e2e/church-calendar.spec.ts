@@ -74,6 +74,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
   const firstApprovalDay=100, secondApprovalDay=101, publicEventDay=102;
   try {
     await page.goto("/admin/church-calendar/setup");
+    await page.getByRole("link", { name: "Create a cycle" }).click();
     const create = page.getByRole("region", { name: "Create a planning cycle" });
     await create.getByLabel("Cycle name").fill("Approval browser cycle");
     await create.getByLabel("Calendar start").fill(day(0));
@@ -86,7 +87,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await cycle.getByLabel("Participating ministry").selectOption({ index: 1 });
     await cycle.getByRole("button", { name: "Add ministry" }).click();
     await cycle.getByText("Invite a planner").click();
-    const invitation = cycle.locator("details").filter({ hasText: "Invite a planner" });
+    const invitation = cycle.locator('details:has(> summary:text-is("Invite a planner"))');
     await invitation.getByLabel("Name", { exact: true }).fill("Approval Planner");
     await invitation.getByLabel("Email").fill("approval-planner@example.org");
     await invitation.getByRole("button", { name: "Send invitation" }).click();
@@ -108,7 +109,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await expect(planner.getByText(/Planning may not be open yet/)).toBeVisible();
     expect((await visitor.cookies()).some(cookie => cookie.name === "calendar_planner")).toBe(false);
     await cycle.getByRole("button", { name: "Open cycle" }).click();
-    await expect(cycle.getByText(/Status: open/)).toBeVisible();
+    await expect(cycle.getByText("Open", { exact: true })).toBeVisible();
     await planner.goto(invitationUrl);
     await planner.getByRole("button", { name: "Open my ministry plan" }).click();
     await expect(planner.getByRole("heading", { name: "The planning form isn’t available yet" })).toBeVisible();
@@ -158,9 +159,10 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText: "Add an event" });
     await editor.getByLabel("Event title").fill("Approval browser event");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Schedule type").selectOption("specific_dates");
     await editor.getByLabel("Start date", { exact: true }).first().fill(day(firstApprovalDay));
-    await editor.getByLabel("End date (same as start for one day)").fill(day(secondApprovalDay));
+    await editor.getByLabel("Schedule end date").fill(day(secondApprovalDay));
     for (const [index, offset] of [[1, firstApprovalDay], [2, secondApprovalDay]]) {
       await editor.getByRole("button", { name: "Add selected date" }).click();
       const selected = editor.getByRole("group", { name: `Selected date ${index}` });
@@ -169,20 +171,44 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
       await selected.getByLabel("Start time").fill("14:00");
       await selected.getByLabel("End time").fill("15:00");
     }
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByRole("checkbox", { name: "Conference Room" }).check();
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/Approval browser event · CAL-/)).toBeVisible();
     await planner.getByText("Add an event").click();
     await editor.getByLabel("Event title").fill("Roomless browser event");
-    await editor.getByLabel("Visibility").selectOption("public");
-    await editor.getByLabel("Public description").fill("A public event description.");
-    await editor.getByLabel("Description", {exact:true}).fill("PRIVATE INTERNAL EVENT DETAILS");
-    await editor.getByLabel("Online meeting link, if applicable").fill("https://private.example/meeting");
-    await editor.locator('select[name="location_type"]').selectOption("virtual");
+    await editor.getByLabel(/^Description/).fill("PRIVATE INTERNAL EVENT DETAILS");
+    await editor.getByRole("button", { name: "Help with location" }).click();
+    await expect(planner.getByText(/Choose Church if the event uses space/)).toBeVisible();
+    await expect(planner.getByRole("dialog", { name: "Help with location" })).toBeVisible();
+    await planner.keyboard.press("Escape");
+    await editor.getByRole("button", { name: "Continue" }).click();
+    await editor.getByRole("button", { name: "Continue" }).click();
+    await editor.getByRole("checkbox", { name: "Conference Room" }).check();
+    await editor.getByLabel("Estimated attendance").fill("50");
+    await editor.getByRole("button", { name: "Back" }).click();
+    await editor.getByRole("button", { name: "Back" }).click();
+    await editor.getByRole("combobox", { name: "Location", exact: true }).selectOption("offsite");
+    await editor.getByLabel("Offsite location").fill("Test venue");
+    await editor.getByRole("button", { name: "Continue" }).click();
+    await editor.getByRole("button", { name: "Continue" }).click();
+    for (const label of ["Estimated attendance", "Food or drinks planned", "Conference Room", "Setup minutes", "Cleanup minutes"]) {
+      await expect(editor.getByLabel(label)).toBeHidden();
+      await expect(editor.getByLabel(label)).toBeDisabled();
+    }
+    await expect(editor.getByLabel("Public description")).toBeHidden();
+    await editor.getByRole("button", { name: "Back" }).click();
+    await editor.getByRole("button", { name: "Back" }).click();
+    await expect(editor.getByLabel("Offsite location")).toHaveValue("Test venue");
+    await editor.getByRole("combobox", { name: "Location", exact: true }).selectOption("virtual");
+    await editor.getByLabel("Online meeting link").fill("https://private.example/meeting");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Start date", { exact: true }).first().fill(day(publicEventDay));
-    await editor.getByLabel("End date (same as start for one day)").fill(day(publicEventDay));
     await editor.getByLabel("Start time", { exact: true }).fill("14:00");
     await editor.getByLabel("End time", { exact: true }).fill("15:00");
+    await editor.getByRole("button", { name: "Continue" }).click();
+    await editor.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("public");
+    await editor.getByLabel("Public description").fill("A public event description.");
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/Roomless browser event · CAL-/)).toBeVisible();
     await planner.getByRole("button", { name: "Submit plan" }).click();
@@ -316,7 +342,7 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await planner.getByText(/Approval browser event · CAL-/).click();
     const revised = planner.locator("details").filter({ hasText: "Approval browser event · CAL-" });
     await revised.getByLabel("Event title").fill("Revised browser event");
-    await revised.getByRole("button", { name: "Save event" }).click();
+    await revised.getByRole("button", { name: "Save draft" }).click();
     await expect(planner.getByText(/Revised browser event · CAL-/)).toBeVisible();
     await planner.getByRole("button", { name: "Submit plan" }).click();
     await expect(planner.getByRole("status")).toContainText("submitted");
@@ -350,6 +376,7 @@ test("Super Admins can edit a resource and inspect its demand", async ({ browser
   await signInAs(context, "superAdmin");
   const page = await context.newPage();
   await page.goto("/admin/church-calendar/setup");
+  await page.getByRole("link", { name: "Resources" }).click();
   const catalog = page.getByRole("region", { name: "Resource catalog" });
   await catalog.getByText("Add a resource").click();
   const create = catalog.locator("details").filter({ hasText: "Add a resource" });
@@ -379,6 +406,8 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await signInAs(staff, "superAdmin");
   const page = await staff.newPage();
   await page.goto("/admin/church-calendar/setup");
+  await page.getByRole("link", { name: "Create a cycle" }).click();
+  await expect(page.getByRole("link", { name: "Create a cycle" })).toHaveAttribute("aria-current", "page");
   const create = page.getByRole("region", { name: "Create a planning cycle" });
   const now = Date.now();
   await create.getByLabel("Cycle name").fill("Browser test cycle");
@@ -387,7 +416,11 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await create.getByLabel("Planning opens (America/Chicago)").fill(new Date(now - 2 * 86400000).toISOString().slice(0, 16));
   await create.getByLabel("Planning deadline (America/Chicago)").fill(new Date(now + 30 * 86400000).toISOString().slice(0, 16));
   await create.getByRole("button", { name: "Create draft cycle" }).click();
-  await expect(page.getByRole("status")).toContainText("saved");
+  const savedToast = page.locator('[data-sonner-toast][data-type="success"]').filter({ hasText: "Planning cycle saved." });
+  await expect(savedToast).toBeVisible();
+  await savedToast.getByRole("button", { name: "Close toast" }).click();
+  await expect(savedToast).toBeHidden();
+  await expect(page.getByRole("link", { name: "Manage cycles" })).toHaveAttribute("aria-current", "page");
   const cycle = page.getByRole("article").filter({ has:page.getByRole("heading",{name:"Browser test cycle",exact:true}) });
   await cycle.getByRole("button", { name: "Open cycle" }).click();
   const ministryName = await cycle.getByLabel("Participating ministry").locator("option").nth(1).textContent();
@@ -395,11 +428,20 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await cycle.getByLabel("Participating ministry").selectOption({ index: 1 });
   await cycle.getByRole("button", { name: "Add ministry" }).click();
   await cycle.getByText("Invite a planner").click();
-  const invitation = cycle.locator("details").filter({ hasText: "Invite a planner" });
+  const invitation = cycle.locator('details:has(> summary:text-is("Invite a planner"))');
   await invitation.getByLabel("Name", { exact: true }).fill("Alice Example");
   await invitation.getByLabel("Email").fill("calendar-alice@example.org");
   await invitation.getByRole("button", { name: "Send invitation" }).click();
   await expect(cycle.getByText("Alice Example")).toBeVisible();
+  const queuedToast = page.locator('[data-sonner-toast][data-type="info"]').filter({ hasText: "The invitation is waiting to be sent." });
+  await expect(queuedToast).toBeVisible();
+  await cycle.getByRole("searchbox", { name: "Find a ministry" }).fill("no such ministry");
+  await cycle.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(cycle.getByText("No ministries match that name.")).toBeVisible();
+  await cycle.getByRole("link", { name: "Clear search" }).click();
+  await cycle.locator("summary").filter({ hasText: ministryName }).click();
+  await page.mouse.move(0, 0);
+  await expect(queuedToast).toBeHidden();
   const mockUrl = `http://127.0.0.1:${process.env.MOCK_SUPABASE_PORT ?? 54400}`;
   const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=calendar-alice%40example.org`)).json() as { plan: string; grant: string; token: string };
   const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -419,7 +461,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   const row = cycle.locator("div").filter({ hasText: "Alice Example" }).filter({ has: page.getByRole("button", { name: "Replace and resend" }) }).last();
   await row.getByRole("button", { name: "Replace and resend" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Replace and resend" }).click();
-  await expect(page.getByRole("status")).toContainText("The new invitation is waiting to be sent.");
+  await expect(page.locator("[data-sonner-toaster]").getByText("The new invitation is waiting to be sent.", { exact: false })).toBeVisible();
   await planner.reload();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   await planner.goto(invitationUrl);
@@ -437,7 +479,8 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await planner.getByRole("button", { name: "Agree and start planning" }).click();
     await planner.getByText("Add an event").click();
     const editor = planner.locator("details").filter({ hasText: "Add an event" });
-    await editor.getByLabel("Event title").fill("Planning browser test");
+    await editor.getByLabel("Event title").fill("Fixed interval test");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Schedule type").selectOption("recurring");
     await editor.getByLabel("Repeat interval").fill("2");
     for (const frequency of ["weekdays", "yearly_date", "yearly_nth_weekday"]) {
@@ -448,7 +491,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
         input.type = "hidden"; input.name = "interval_count"; input.value = "2"; input.dataset.tampered = "true";
         form.appendChild(input);
       });
-      await editor.getByRole("button", { name: "Save event" }).click();
+      await editor.getByRole("button", { name: "Save draft" }).click();
       await expect(editor.getByRole("alert")).toHaveText("Choose every weekday or every year for this schedule.");
       await editor.locator('[data-tampered="true"]').evaluate(input => input.remove());
     }
@@ -457,23 +500,22 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
       await expect(editor.getByLabel("Repeat interval")).toHaveValue("2");
     }
     await editor.getByLabel("Frequency").selectOption("weekdays");
-    await editor.getByLabel("Event title").fill("Fixed interval test");
     await editor.getByLabel("Start date", { exact: true }).first().fill(new Date(now + 86400000).toISOString().slice(0, 10));
-    await editor.getByLabel("End date (same as start for one day)").fill(new Date(now + 8 * 86400000).toISOString().slice(0, 10));
+    await editor.getByLabel("Schedule end date").fill(new Date(now + 8 * 86400000).toISOString().slice(0, 10));
     await editor.getByRole("checkbox", { name: "All-day event" }).check();
-    await editor.getByRole("button", { name: "Save event" }).click();
+    await editor.getByRole("button", { name: "Save draft" }).click();
     await planner.getByText(/Fixed interval test · CAL-/).click();
     await planner.getByRole("button", { name: "Delete draft" }).click();
     await planner.getByRole("alertdialog").getByRole("button", { name: "Delete draft" }).click();
     await expect(planner.getByText(/Fixed interval test · CAL-/)).not.toBeVisible();
     await planner.getByText("Add an event").click();
-    await editor.getByLabel("Schedule type").selectOption("one_time");
     const date = new Date(now + 86400000).toISOString().slice(0, 10);
     await editor.getByLabel("Event title").fill("Planning browser test");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Start date").fill(date);
-    await editor.getByLabel("End date (same as start for one day)").fill(date);
     await editor.getByLabel("Start time").fill("14:00");
     await editor.getByLabel("End time").fill("13:00");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByRole("checkbox", { name: "Conference Room" }).check();
     expect(await planner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page: planner }).analyze()).violations).toEqual([]);
@@ -481,15 +523,18 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await expect(editor.getByRole("alert")).toBeVisible();
     await expect(editor.getByLabel("Event title")).toHaveValue("Planning browser test");
     await expect(editor.getByRole("checkbox", { name: "Conference Room" })).toBeChecked();
+    await editor.getByRole("button", { name: "Back" }).click();
     await editor.getByLabel("End time").fill("15:00");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/Planning browser test · CAL-/)).toBeVisible();
     await planner.getByText("Add an event").click();
     await editor.getByLabel("Event title").fill("Selected dates test");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Schedule type").selectOption("specific_dates");
     const nextDate = new Date(now + 2 * 86400000).toISOString().slice(0, 10);
     await editor.getByLabel("Start date", { exact: true }).first().fill(date);
-    await editor.getByLabel("End date (same as start for one day)").fill(nextDate);
+    await editor.getByLabel("Schedule end date").fill(nextDate);
     await editor.getByRole("button", { name: "Add selected date" }).click();
     const firstDate = editor.getByRole("group", { name: "Selected date 1" });
     await firstDate.getByLabel("Start date").fill(date);
@@ -502,6 +547,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await secondDate.getByLabel("End date").fill(nextDate);
     await secondDate.getByLabel("Start time").fill("13:00");
     await secondDate.getByLabel("End time").fill("15:00");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/Selected dates test · CAL-/)).toBeVisible();
     await planner.getByText(/Selected dates test · CAL-/).click();
@@ -516,22 +562,24 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await planner.getByRole("link", { name: "Back to your plan" }).click();
     await planner.getByText("Add an event").click();
     await editor.getByLabel("Event title").fill("All day test");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Start date", { exact: true }).first().fill(date);
-    await editor.getByLabel("End date (same as start for one day)").fill(date);
     await editor.getByRole("checkbox", { name: "All-day event" }).check();
-    await editor.getByRole("button", { name: "Save event" }).click();
+    await editor.getByRole("button", { name: "Save draft" }).click();
     await expect(planner.getByText(/All day test · CAL-.*All day/)).toBeVisible();
     await planner.getByText("Add an event").click();
     await editor.getByLabel("Event title").fill("Conflict pagination test");
-    await editor.getByLabel("Estimated attendance").fill("150");
+    await editor.getByRole("button", { name: "Continue" }).click();
     await editor.getByLabel("Schedule type").selectOption("recurring");
     await editor.getByLabel("Frequency").selectOption("daily");
     await editor.getByLabel("Repeat interval").fill("1");
     await editor.getByRole("checkbox", { name: "All-day event" }).uncheck();
     await editor.getByLabel("Start date", { exact: true }).first().fill(new Date(now + 140 * 86400000).toISOString().slice(0, 10));
-    await editor.getByLabel("End date (same as start for one day)").fill(new Date(now + 165 * 86400000).toISOString().slice(0, 10));
+    await editor.getByLabel("Schedule end date").fill(new Date(now + 165 * 86400000).toISOString().slice(0, 10));
     await editor.getByLabel("Start time", { exact: true }).fill("14:00");
     await editor.getByLabel("End time", { exact: true }).fill("15:00");
+    await editor.getByRole("button", { name: "Continue" }).click();
+    await editor.getByLabel("Estimated attendance").fill("150");
     await editor.getByRole("button", { name: "Save event" }).click();
     await expect(planner.getByText(/Conflict pagination test · CAL-/)).toBeVisible();
     await planner.getByRole("button", { name: "Submit plan" }).click();
@@ -593,10 +641,12 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
     await stalePlanner.getByText(/Selected dates test · CAL-/).click();
     await planner.getByText(/Selected dates test · CAL-/).click();
     const revisedDates = planner.locator("details").filter({ hasText: "Selected dates test · CAL-" });
+    await revisedDates.getByRole("button", { name: "Continue" }).click();
     await revisedDates.getByRole("group", { name: "Selected date 1" }).getByLabel("Start time").fill("08:00");
-    await revisedDates.getByRole("button", { name: "Save event" }).click();
+    await revisedDates.getByRole("button", { name: "Save draft" }).click();
     await expect(revisedDates.getByRole("group", { name: "Selected date 1" })).not.toBeVisible();
-    await planner.getByText(/Selected dates test · CAL-/).click();
+    await expect(planner.getByText("Event saved to your plan.")).toBeVisible();
+    await revisedDates.getByRole("button", { name: "Continue" }).click();
     await expect(planner.getByRole("group", { name: "Selected date 1" }).getByLabel("Start time")).toHaveValue(/^08:00(?::00)?$/);
     await planner.getByText(/Selected dates test · CAL-/).click();
     await stalePlanner.getByRole("button", { name: "Withdraw event" }).click();
@@ -624,7 +674,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await expect(planner.getByText(/Welcome, Alice Example/)).toBeVisible();
   await cycle.getByRole("button", { name: "Remove ministry from cycle" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove ministry from cycle" }).click();
-  await expect(page.getByRole("status")).toContainText("Ministry removed");
+  await expect(page.locator("[data-sonner-toaster]").getByText("Ministry removed", { exact: false })).toBeVisible();
   await planner.reload();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   await cycle.getByLabel("Participating ministry").selectOption({ label: ministryName });
@@ -657,6 +707,7 @@ test("cycle times use the configured timezone for saving and display", async ({ 
     await signInAs(context, "superAdmin");
     const page = await context.newPage();
     await page.goto("/admin/church-calendar/setup");
+    await page.getByRole("link", { name: "Create a cycle" }).click();
     const create = page.getByRole("region", { name: "Create a planning cycle" });
     await expect(create.getByText(/Use the church’s time zone \(America\/New_York\)/)).toBeVisible();
     await create.getByLabel("Cycle name").fill("Timezone review cycle");
@@ -665,7 +716,7 @@ test("cycle times use the configured timezone for saving and display", async ({ 
     await create.getByLabel("Planning opens (America/New_York)").fill("2027-01-15T08:30");
     await create.getByLabel("Planning deadline (America/New_York)").fill("2027-02-15T17:00");
     await create.getByRole("button", { name: "Create draft cycle" }).click();
-    await expect(page.getByRole("status")).toContainText("saved");
+    await expect(page.locator("[data-sonner-toaster]").getByText("saved", { exact: false })).toBeVisible();
     const saved = await (await fetch(`${mockUrl}/qa/calendar-cycle?name=Timezone%20review%20cycle`)).json() as { submission_opens_at: string; submission_deadline: string };
     expect(new Date(saved.submission_opens_at).toISOString()).toBe("2027-01-15T13:30:00.000Z");
     expect(new Date(saved.submission_deadline).toISOString()).toBe("2027-02-15T22:00:00.000Z");
@@ -676,7 +727,7 @@ test("cycle times use the configured timezone for saving and display", async ({ 
     await expect(cycle.getByLabel("Planning opens (America/New_York)")).toHaveValue("2027-01-15T08:30");
     expect((await changeTimezone("America/Chicago")).ok).toBe(true);
     await cycle.getByRole("button", { name: "Save cycle" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "timezone changed" })).toBeVisible();
+    await expect(page.locator("[data-sonner-toaster]").getByText(/timezone changed/)).toBeVisible();
   } finally {
     await changeTimezone("America/Chicago");
     await context.close();

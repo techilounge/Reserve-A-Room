@@ -57,7 +57,7 @@ test("staff creates and ends a weekly recurring reservation series", async ({ br
   await expect(page.getByText(`${formatCompactDate(startDate)} · Available`, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Create recurring series" }).click();
 
-  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+\?created=1$/);
+  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: ROOMS.conference.name })).toBeVisible();
   await expect(page.getByText("Recurring series created. All dates shown below are confirmed.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Confirmed occurrences" })).toBeVisible();
@@ -94,7 +94,7 @@ test("staff creates a second-and-fourth-Saturday monthly series and sees its bou
   );
 
   await page.getByRole("button", { name: "Create recurring series" }).click();
-  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+\?created=1$/);
+  await expect(page).toHaveURL(/\/admin\/reservation-series\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: ROOMS.hall.name })).toBeVisible();
   await expect(page.getByText(/The second and fourth Saturdays of every month, 2:00 PM/)).toBeVisible();
   await context.close();
