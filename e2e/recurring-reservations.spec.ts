@@ -167,24 +167,27 @@ test("a conflict found after preview prevents the entire series", async ({ brows
   const admin = await adminContext.newPage();
   const firstDate = nextSaturday();
   const conflictDate = addDaysToLocalDate(firstDate, 7);
+  // Keep clear of the same-room double-booking fixture, which can fall on either Saturday.
+  const start = "20:00";
+  const end = "21:00";
 
   await fillStaffReservation(admin, {
     roomId: ROOMS.conference.id,
     date: firstDate,
-    start: "16:00",
-    end: "17:00",
+    start,
+    end,
   });
   await admin.locator("#repeat").selectOption("weekly");
   await admin.getByRole("button", { name: "Preview schedule" }).click();
-  await expect(admin.getByText(/Every week on Saturday, 4:00 PM/)).toBeVisible();
+  await expect(admin.getByText(/Every week on Saturday, 8:00 PM/)).toBeVisible();
 
   const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await goToReview(guestPage, {
     room: ROOMS.conference.slug,
     date: conflictDate,
-    start: "16:00",
-    end: "17:00",
+    start,
+    end,
     guest: guest({ email: "conflict@example.org" }),
   });
   await guestPage.getByRole("button", { name: "Reserve Room" }).click();
