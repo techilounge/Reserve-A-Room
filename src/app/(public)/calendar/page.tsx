@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { getAppUrl } from "@/lib/app-url";
 import { addDaysToLocalDate, addMonthsToLocalDate, isLocalDate, localDateToUtcMidnight, todayInZone } from "@/lib/datetime";
+import { arePublicCalendarSubscriptionsEnabled } from "@/lib/env/server";
 import { readPublicCalendar, readPublicTimezone } from "@/lib/public-calendar/data";
 
 export const dynamic = "force-dynamic";
@@ -51,10 +52,10 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
           <Button asChild variant="outline" size="lg">
             <Link href="/help/get-event-on-church-calendar">Calendar help</Link>
           </Button>
-          <CalendarSubscription
+          {arePublicCalendarSubscriptionsEnabled() ? <CalendarSubscription
             feedUrl={new URL("/api/calendar/public.ics", getAppUrl()).href}
             isPreview={process.env.VERCEL_ENV === "preview"}
-          />
+          /> : null}
         </>
       }
     />

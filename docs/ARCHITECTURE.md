@@ -47,7 +47,11 @@ republication supersedes it with a higher sequence. Existing currently public ap
 are seeded when the migration runs; earlier unknown public history is not reconstructed.
 No hosted migration, production rollout or WordPress integration is implied.
 
-The public agenda uses URL-based month navigation and paginated results. The
+The public agenda uses URL-based month navigation and paginated results. External
+subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
+setting. Both feed routes, the subscription dialog, and its Help Center guide
+are unavailable when the setting is absent or disabled. The public event pages
+and planning workflow remain available independently. When enabled, the
 subscription dialog copies a stable configured feed URL, with selection of the
 URL field as a fallback when clipboard access is unavailable. Google Calendar’s
 **From URL** screen and the one-time file download have separate actions. A

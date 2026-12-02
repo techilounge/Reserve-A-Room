@@ -1,8 +1,10 @@
 import { readPublicSyncFeed } from "@/lib/public-calendar/data";
-import { CalendarInputError, calendarFailure, pageInteger, publicRange, revalidatedResponse } from "@/lib/public-calendar/request";
+import { CalendarInputError, calendarFailure, disabledCalendarSubscriptionResponse, pageInteger, publicRange, revalidatedResponse } from "@/lib/public-calendar/request";
 
 export const dynamic="force-dynamic";
 export async function GET(request:Request) {
+  const disabled = disabledCalendarSubscriptionResponse();
+  if (disabled) return disabled;
   try {
     const url=new URL(request.url); const {from,to}=await publicRange(url);
     const limit=pageInteger(url.searchParams.get("limit"),100,200);

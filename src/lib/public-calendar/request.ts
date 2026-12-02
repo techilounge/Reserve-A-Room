@@ -1,9 +1,17 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { addDaysToLocalDate, isLocalDate, localDateToUtcMidnight, todayInZone } from "@/lib/datetime";
+import { arePublicCalendarSubscriptionsEnabled } from "@/lib/env/server";
 import { readPublicTimezone } from "./data";
 
 export class CalendarInputError extends Error {}
+
+export function disabledCalendarSubscriptionResponse(): Response | null {
+  return arePublicCalendarSubscriptionsEnabled() ? null : Response.json(
+    { error: "Calendar subscriptions are currently unavailable." },
+    { status: 404, headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 export async function publicRange(url:URL) {
   const from=url.searchParams.get("from") ?? todayInZone(await readPublicTimezone());

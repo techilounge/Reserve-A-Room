@@ -23,6 +23,7 @@ const serverSchema = z.object({
   RATE_LIMIT_SECRET: optionalString,
   GUEST_LINK_SECRET: optionalString,
   CALENDAR_PLAN_LINK_SECRET: optionalString,
+  PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED: optionalString,
   TURNSTILE_SECRET_KEY: optionalString,
   CRON_SECRET: optionalString,
   VERCEL_ENV: optionalString,
@@ -39,6 +40,10 @@ export function getServerEnv(): ServerEnv {
 
 export function isProductionDeployment(): boolean {
   return getServerEnv().VERCEL_ENV === "production";
+}
+
+export function arePublicCalendarSubscriptionsEnabled(): boolean {
+  return getServerEnv().PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED === "true";
 }
 
 export function requireServerSecret<K extends keyof ServerEnv>(key: K): NonNullable<ServerEnv[K]> {

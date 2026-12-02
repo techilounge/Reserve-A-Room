@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import { getStaffSession } from "@/lib/auth/session";
 import { hashPlannerBearer } from "@/lib/calendar-planning/token";
+import { arePublicCalendarSubscriptionsEnabled } from "@/lib/env/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { helpArticles } from "./articles";
 import type { HelpArticle } from "./types";
@@ -11,7 +12,8 @@ import type { HelpArticle } from "./types";
 type HelpReader = "visitor" | "planner" | "admin" | "super_admin";
 
 export function articlesFor(reader: HelpReader): readonly HelpArticle[] {
-  return helpArticles.filter(({ audience }) => {
+  return helpArticles.filter(({ audience, id }) => {
+    if (id === "follow-church-calendar" && !arePublicCalendarSubscriptionsEnabled()) return false;
     if (reader === "admin") return audience === "staff";
     if (reader === "super_admin") return audience === "staff" || audience === "super_admin";
     return audience === reader;

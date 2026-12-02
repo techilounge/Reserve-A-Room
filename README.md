@@ -19,13 +19,14 @@ Production: https://reservearoom.stonehillchurch.org
   Invitations can be sent while a cycle is in Draft. Planners can open them once
   the Super Admin selects **Open cycle** and the planning start time has passed.
   The **Conflict Center** shows 25 results at a time and keeps the current page when
-  staff record a decision. The Church Calendar application is on the review branch.
-- The review-branch **Planning Dashboard** shows ministry progress and conflicts.
+  staff record a decision.
+- The **Planning Dashboard** shows ministry progress and conflicts.
   Due reminders use the branded email outbox; Super Admins can queue them manually.
   Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
-  by a planner. These review-branch changes are not deployed.
-- The review-branch public Church Calendar at `/calendar` lists approved public
-  occurrences by month with links to event details. **Add to my calendar** opens
+  by a planner.
+- The public Church Calendar at `/calendar` lists approved public occurrences by
+  month with links to event details. External subscriptions are off for the initial
+  launch. When `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`, **Add to my calendar** opens
   a dialog with **Copy calendar link**, a shortcut to Google Calendar’s subscription
   screen, and a one-time calendar download. The endpoints are
   `/api/calendar/public.ics` and `/api/calendar/public.json`. Feed date bounds use `from`

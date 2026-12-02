@@ -243,6 +243,12 @@ Verification completed for that fix before commit:
   application deployment and merge remain separate release decisions. Real
   calendar-client and email delivery checks, conflict-scale profiling and hosted-runtime
   checks beyond the smoke tests below remain release gates.
+- The owner subsequently approved the Reserve-A-Room calendar and planning
+  rollout with external subscriptions disabled. The website and planning form
+  launch separately from the Google Calendar subscription validation.
+  `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED` must remain unset or false in Production
+  until the separate subscription rollout. Verify both feed routes are disabled
+  before enabling the approved planner policy.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

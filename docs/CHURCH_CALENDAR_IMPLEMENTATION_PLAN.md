@@ -126,6 +126,13 @@ planner’s transition from waiting to agreement without requesting a new link a
 
 ### Planner policy rollout
 
+The owner approved launching the Church Calendar and Planning Form with external
+subscriptions disabled. Keep `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED` unset or
+false in Production. Verify `/calendar` works, **Add to my calendar** and its guide
+are absent, and both public feed endpoints return 404. Verify the Google Calendar
+update and cancellation on the existing isolated subscription before enabling
+the feeds in a later rollout. No schema change is required for the split launch.
+
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve
 the approved planner wording and effective date. Then enable the planner policy in
