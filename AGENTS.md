@@ -272,6 +272,10 @@ Verification completed for that fix before commit:
   needed for these changes. Typecheck, lint, 260 unit tests, and 18 focused
   Chromium tests against an isolated production build passed. The review branch
   deploys to Vercel Preview. Production remains on the December 1 release.
+- The owner authorized merging the planner workflow after the invitation toast
+  correction. Calendar Setup gives the existing email worker a brief window to
+  confirm sending and continues the same attempt if it takes longer. The toast
+  reflects the observed result. The existing retry job backs up delivery.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { assertPermission } from "@/lib/auth/guards";
 import { calendarLocalToInstant } from "@/lib/calendar-planning/datetime";
 import { newPlannerGrant, newPlannerToken } from "@/lib/calendar-planning/token";
-import { scheduleSystemEmailDelivery } from "@/lib/email/schedule";
+import { deliverQueuedSystemEmails } from "@/lib/email/system-outbox";
 import { getServerEnv } from "@/lib/env/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ const BASE = "/admin/church-calendar/setup";
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function finish(form: FormData, message: string, error = false, result?: { cycle?: string; plan?: string; queued?: boolean }): never {
+function finish(form: FormData, message: string, error = false, result?: { cycle?: string; plan?: string; tone?: "notice" | "warning" }): never {
   const cycle = result?.cycle ?? str(form, "returnCycle");
   const plan = result?.plan ?? str(form, "returnPlan");
   const section = str(form, "returnTab");
@@ -22,7 +23,7 @@ function finish(form: FormData, message: string, error = false, result?: { cycle
   if (section === "resources" || (section === "create" && error)) query.set("tab", section);
   if (uuid.test(cycle)) query.set("cycle", cycle);
   if (uuid.test(plan)) query.set("plan", plan);
-  query.set(error ? "error" : result?.queued ? "notice" : "message", message);
+  query.set(error ? "error" : result?.tone ?? "message", message);
   query.set("noticeId", crypto.randomUUID());
   revalidatePath(BASE);
   redirect(`${BASE}?${query}`);
@@ -98,6 +99,34 @@ function checkPlannerInvitationSetup(form: FormData) {
   finish(form, "We can’t send planner invitations right now. Please contact the site administrator.", true);
 }
 
+async function sendPlannerInvitation(form: FormData, deliveryId: string, replaced: boolean) {
+  const delivery = deliverQueuedSystemEmails({ entityId: deliveryId, limit: 1 }).catch(() => {
+    console.error("[calendar-invitations] could not check delivery", deliveryId);
+    return null;
+  });
+  let cancelWait: (() => void) | undefined;
+  const result = await Promise.race([
+    delivery,
+    new Promise<undefined>(resolve => {
+      const timer = setTimeout(resolve, 2500);
+      cancelWait = () => clearTimeout(timer);
+    }),
+  ]);
+  cancelWait?.();
+
+  // Keep the same attempt running if the reply takes longer than the toast can wait.
+  if (result === undefined) after(async () => { await delivery; });
+  if (result?.sent) {
+    finish(form, replaced ? "Invitation resent. Ask the planner to use the new link." : "Invitation sent.");
+  }
+
+  const saved = replaced ? "Invitation replaced." : "Invitation created.";
+  if (result?.failed || result?.skipped) {
+    finish(form, `${saved} The email couldn’t be sent. Check the email status below.`, false, { tone: "warning" });
+  }
+  finish(form, `${saved} Check the email status below.`, false, { tone: "notice" });
+}
+
 export async function invitePlanner(form: FormData) {
   await assertPermission("churchCalendar.manage");
   checkPlannerInvitationSetup(form);
@@ -110,8 +139,7 @@ export async function invitePlanner(form: FormData) {
     p_phone: str(form, "phone"), p_label: str(form, "label"), p_token_hash: grant.hash, p_token_seed: grant.seed,
   });
   if (error || !data) finish(form, "We couldn’t send the invitation. Check the contact details and planning deadline. Each ministry can have up to five active planners.", true);
-  scheduleSystemEmailDelivery(data);
-  finish(form, "The invitation is waiting to be sent.", false, { queued: true });
+  await sendPlannerInvitation(form, data, false);
 }
 
 export async function rotatePlanner(form: FormData) {
@@ -125,8 +153,7 @@ export async function rotatePlanner(form: FormData) {
     p_grant_id: id, p_expected_version: version, p_token_hash: token.hash, p_token_seed: token.seed,
   });
   if (error || !data) finish(form, "Could not replace the invitation. Refresh and check that it remains active.", true);
-  scheduleSystemEmailDelivery(data);
-  finish(form, "The new invitation is waiting to be sent. The planner will need the new link to sign in.", false, { queued: true });
+  await sendPlannerInvitation(form, data, true);
 }
 
 export async function revokePlanner(form: FormData) {

@@ -82,7 +82,7 @@ function ResourceForm({ resource }: { resource?: { id: string; name: string; cat
 
 export default async function ChurchCalendarPage({ searchParams }: { searchParams: Promise<{
   tab?: string; cycle?: string; plan?: string; ministry?: string;
-  message?: string; notice?: string; noticeId?: string; error?: string;
+  message?: string; notice?: string; noticeId?: string; warning?: string; error?: string;
   resource?: string; from?: string; to?: string;
 }> }) {
   // Layouts and pages may render in parallel; do not rely on the layout's guard alone.
@@ -107,6 +107,7 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
   const timezone = settingsResult.data.timezone;
   const tab = query.tab === "create" ? "create" : query.tab === "resources" || query.resource ? "resources" : "manage";
   const feedback = typeof query.error === "string" ? { message: query.error, param: "error", tone: "error" as const }
+    : typeof query.warning === "string" ? { message: query.warning, param: "warning", tone: "warning" as const }
     : typeof query.notice === "string" ? { message: query.notice, param: "notice", tone: "info" as const }
     : typeof query.message === "string" ? { message: query.message, param: "message", tone: "success" as const }
     : null;

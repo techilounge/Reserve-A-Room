@@ -154,6 +154,11 @@ It requires no migration and is pending production release.
 Typecheck, lint, 260 unit tests, and all 18 focused Chromium tests passed on
 the updated workflows using the isolated production-mode build.
 
+The owner approved merging the follow-up after correcting invitation feedback.
+Calendar Setup shows **Invitation resent** once the provider accepts a
+replacement. A failed send shows a warning. If sending takes longer, the page
+confirms that the link was replaced and points staff to the email status.
+
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve
 the approved planner wording and effective date. Then enable the planner policy in

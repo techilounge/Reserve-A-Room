@@ -433,15 +433,15 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   await invitation.getByLabel("Email").fill("calendar-alice@example.org");
   await invitation.getByRole("button", { name: "Send invitation" }).click();
   await expect(cycle.getByText("Alice Example")).toBeVisible();
-  const queuedToast = page.locator('[data-sonner-toast][data-type="info"]').filter({ hasText: "The invitation is waiting to be sent." });
-  await expect(queuedToast).toBeVisible();
+  const invitationToast = page.locator('[data-sonner-toast][data-type="warning"]').filter({ hasText: "Invitation created. The email couldn’t be sent." });
+  await expect(invitationToast).toBeVisible();
   await cycle.getByRole("searchbox", { name: "Find a ministry" }).fill("no such ministry");
   await cycle.getByRole("button", { name: "Search", exact: true }).click();
   await expect(cycle.getByText("No ministries match that name.")).toBeVisible();
   await cycle.getByRole("link", { name: "Clear search" }).click();
   await cycle.locator("summary").filter({ hasText: ministryName }).click();
   await page.mouse.move(0, 0);
-  await expect(queuedToast).toBeHidden();
+  await expect(invitationToast).toBeHidden();
   const mockUrl = `http://127.0.0.1:${process.env.MOCK_SUPABASE_PORT ?? 54400}`;
   const details = await (await fetch(`${mockUrl}/qa/calendar-invitation?email=calendar-alice%40example.org`)).json() as { plan: string; grant: string; token: string };
   const visitor = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -461,7 +461,7 @@ test("a Super Admin configures a cycle and independently rotates one planner's a
   const row = cycle.locator("div").filter({ hasText: "Alice Example" }).filter({ has: page.getByRole("button", { name: "Replace and resend" }) }).last();
   await row.getByRole("button", { name: "Replace and resend" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Replace and resend" }).click();
-  await expect(page.locator("[data-sonner-toaster]").getByText("The new invitation is waiting to be sent.", { exact: false })).toBeVisible();
+  await expect(page.locator('[data-sonner-toast][data-type="warning"]').getByText(/Invitation replaced\. The email couldn’t be sent/)).toBeVisible();
   await planner.reload();
   await expect(planner.getByRole("heading", { name: "Planning access unavailable" })).toBeVisible();
   await planner.goto(invitationUrl);
