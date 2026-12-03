@@ -173,11 +173,12 @@ The December 7 event was absent. An earlier check about 48 minutes after the fee
 update still showed both original entries. The exact refresh time is unknown.
 The live public calendar returned 200 and both subscription feeds returned 404.
 
-**Public Calendar Month view:** The public calendar now has List and Month
-options. List remains the default. Month shows multi-day events across all of
+**Public Calendar Month view:** The public calendar opens in Month view and
+offers List view as an option. Month shows multi-day events across all of
 their dates and lets visitors select a date for its events. The selected month
 and view stay in the address, including the return from an event’s details.
-No database migration is needed.
+No database migration is needed. The owner approved merging after making Month
+the default on December 2, 2026 Central Time.
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve

@@ -20,9 +20,14 @@ export function publicEventPath(uid:string):string {
   return `/calendar/${uid.slice(0,36)}/${uid.slice(37,73)}`;
 }
 
-export function publicCalendarHref(date: string, view: PublicCalendarView, offset = 0) {
-  const params = new URLSearchParams({ date });
-  if (view === "month") params.set("view", view);
+export function publicEventHref(uid: string, date: string, view: PublicCalendarView) {
+  return `${publicEventPath(uid)}?${new URLSearchParams({ view, date })}`;
+}
+
+export function publicCalendarHref(date: string | undefined, view: PublicCalendarView, offset = 0) {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  params.set("view", view);
   if (offset > 0) params.set("offset", String(offset));
   return `/calendar?${params}`;
 }

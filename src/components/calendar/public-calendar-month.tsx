@@ -2,17 +2,13 @@ import Link from "next/link";
 
 import { formatLongDate, formatTime, toLocalParts } from "@/lib/datetime";
 import { publicMonthWeeks } from "@/lib/public-calendar/month";
-import { publicCalendarHref, publicEventPath, type PublicCalendarEvent } from "@/lib/public-calendar/types";
+import { publicCalendarHref, publicEventHref, type PublicCalendarEvent } from "@/lib/public-calendar/types";
 import { cn } from "@/lib/utils";
 
 import { PublicEventCard } from "./public-event";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const eventsShownPerDay = 2;
-
-function monthEventHref(event: PublicCalendarEvent, date: string) {
-  return `${publicEventPath(event.uid)}?view=month&date=${date}`;
-}
 
 export function PublicCalendarMonth({ from, to, selected, today, timezone, title, events }: {
   from: string;
@@ -75,7 +71,7 @@ export function PublicCalendarMonth({ from, to, selected, today, timezone, title
                         {day.events.slice(0, eventsShownPerDay).map((event) => {
                           const start = event.all_day ? null : toLocalParts(event.starts_at, timezone);
                           return (
-                            <Link key={event.uid} href={monthEventHref(event, day.date)} prefetch={false} title={event.title}
+                            <Link key={event.uid} href={publicEventHref(event.uid, day.date, "month")} prefetch={false} title={event.title}
                               className="block truncate rounded-md bg-accent px-1.5 py-1 text-xs font-medium text-accent-foreground hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">
                               {start?.date === day.date ? <span className="mr-1.5">{formatTime(start.time)}</span> : null}
                               {event.title}
@@ -101,7 +97,7 @@ export function PublicCalendarMonth({ from, to, selected, today, timezone, title
         <h3 id="calendar-day-heading" className="text-base font-semibold">{formatLongDate(selected)}</h3>
         {selectedEvents.length ? (
           <ul className="space-y-3">
-            {selectedEvents.map(event => <PublicEventCard key={event.uid} event={event} href={monthEventHref(event, selected)} />)}
+            {selectedEvents.map(event => <PublicEventCard key={event.uid} event={event} href={publicEventHref(event.uid, selected, "month")} />)}
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">{events.length ? "No public events on this day." : "No public events this month."}</p>

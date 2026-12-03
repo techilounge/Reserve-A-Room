@@ -289,12 +289,13 @@ Verification completed for that fix before commit:
   publication. The exact refresh time is unknown. Production still serves the
   public calendar with both feed routes disabled. A separate release decision
   is needed to enable subscriptions.
-- **Public Calendar Month view:** The public Church Calendar offers List and
-  Month views. Switching layouts, navigating months, and returning from a Month
+- **Public Calendar Month view:** The public Church Calendar opens in Month
+  view and offers List. Switching layouts, navigating months, and returning from an
   event detail preserve the selected date and view. Multi-day events appear on
   each occupied date. The same allowlisted public data source serves both views.
   No database migration is needed. Typecheck, lint, 267 unit tests, and nine
-  focused Chromium tests passed. Review on `codex/public-calendar-month-view`.
+  focused Chromium tests passed for the preview. The owner approved merging
+  after making Month the default on December 2, 2026 Central Time.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

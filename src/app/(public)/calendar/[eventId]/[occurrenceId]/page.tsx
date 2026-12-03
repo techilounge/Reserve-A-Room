@@ -19,8 +19,8 @@ export default async function PublicCalendarEvent({ params, searchParams }: Page
   const event = await readPublicCalendarEvent(eventId, occurrenceId);
   if (!event) notFound();
   const query = await searchParams;
-  const view = query.view === "month" ? "month" : "list";
-  const date = view === "month" && typeof query.date === "string" && isLocalDate(query.date) ? query.date : event.local_start_date;
+  const view = query.view === "list" ? "list" : "month";
+  const date = typeof query.date === "string" && isLocalDate(query.date) ? query.date : event.local_start_date;
 
   return (
     <div className="page-container py-8 sm:py-12">

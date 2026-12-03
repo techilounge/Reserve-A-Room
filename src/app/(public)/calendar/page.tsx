@@ -12,7 +12,7 @@ import { getAppUrl } from "@/lib/app-url";
 import { addDaysToLocalDate, addMonthsToLocalDate, isLocalDate, localDateToUtcMidnight, todayInZone } from "@/lib/datetime";
 import { arePublicCalendarSubscriptionsEnabled } from "@/lib/env/server";
 import { readPublicCalendar, readPublicTimezone } from "@/lib/public-calendar/data";
-import { publicCalendarHref, type PublicCalendarView } from "@/lib/public-calendar/types";
+import { publicCalendarHref, publicEventHref } from "@/lib/public-calendar/types";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ function CalendarUnavailable({ retryHref }: { retryHref: string }) {
 
 export default async function PublicCalendar({ searchParams }: PageProps<"/calendar">) {
   const query = await searchParams;
-  const view: PublicCalendarView = query.view === "month" ? "month" : "list";
+  const view = query.view === "list" ? "list" : "month";
   const date = typeof query.date === "string" && isLocalDate(query.date) ? query.date : undefined;
   const timezone = await readPublicTimezone().catch(() => null);
   const header = (
@@ -66,7 +66,7 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
     return (
       <div className="page-container space-y-6 py-8 sm:py-12">
         {header}
-        <CalendarUnavailable retryHref={date ? publicCalendarHref(date, view) : view === "month" ? "/calendar?view=month" : "/calendar"} />
+        <CalendarUnavailable retryHref={publicCalendarHref(date, view)} />
       </div>
     );
   }
@@ -139,7 +139,9 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
           )
         ) : result.events.length ? (
           <ul aria-label={`Events in ${monthTitle}`} className="space-y-3">
-            {result.events.map((event) => <PublicEventCard key={event.uid} event={event} />)}
+            {result.events.map((event) => (
+              <PublicEventCard key={event.uid} event={event} href={publicEventHref(event.uid, selected, view)} />
+            ))}
           </ul>
         ) : (
           <EmptyState

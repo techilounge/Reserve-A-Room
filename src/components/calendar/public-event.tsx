@@ -2,7 +2,7 @@ import { ChevronRight, Clock, MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { addDaysToLocalDate, formatInstant, formatLongDate, localDateToUtcMidnight, timeZoneAbbreviation } from "@/lib/datetime";
-import { publicEventPath, type PublicCalendarEvent } from "@/lib/public-calendar/types";
+import type { PublicCalendarEvent } from "@/lib/public-calendar/types";
 
 const shortMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
@@ -43,7 +43,7 @@ function EventDetails({ event, showLocationLabel = false }: { event: PublicCalen
   );
 }
 
-export function PublicEventCard({ event, href = publicEventPath(event.uid) }: { event: PublicCalendarEvent; href?: string }) {
+export function PublicEventCard({ event, href }: { event: PublicCalendarEvent; href: string }) {
   const titleId = `event-${event.uid}`;
   const month = shortMonth.format(localDateToUtcMidnight(event.local_start_date));
 

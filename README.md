@@ -24,8 +24,8 @@ Production: https://reservearoom.stonehillchurch.org
   Due reminders use the branded email outbox; Super Admins can queue them manually.
   Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
   by a planner.
-- The public Church Calendar at `/calendar` offers a chronological **List** and a
-  **Month** grid for approved public events. Select a date in Month view to see
+- The public Church Calendar at `/calendar` opens in a **Month** grid and offers
+  a chronological **List** of approved public events. Select a date in Month view to see
   that day’s events. External subscriptions are off for the initial
   launch. When `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`, **Add to my calendar** opens
   a dialog with **Copy calendar link**, a shortcut to Google Calendar’s subscription

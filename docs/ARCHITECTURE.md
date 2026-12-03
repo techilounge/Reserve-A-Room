@@ -47,12 +47,11 @@ republication supersedes it with a higher sequence. Existing currently public ap
 are seeded when the migration runs; earlier unknown public history is not reconstructed.
 No hosted migration, production rollout or WordPress integration is implied.
 
-The public calendar defaults to its paginated List view. The shareable
-`view=month` option uses the same public read model with a bounded month result.
-It shows multi-day events on every occupied date and keeps the selected date
-when opening and returning from event details. The month grid links each date
-to an event list below it. Months with more than 500 results use the paginated
-List view.
+The public calendar defaults to Month view. Both `view=month` and `view=list`
+links use the same public read model. The grid shows multi-day events on every
+occupied date and links each date to an event list below it. Both views keep the
+selected date when opening and returning from event details. For months with
+more than 500 results, the calendar directs visitors to the paginated List view.
 
 External subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
 setting. Both feed routes, the subscription dialog, and its Help Center guide
