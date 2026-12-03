@@ -12,7 +12,7 @@ import { requestCalendarChanges } from "./actions";
 export const metadata: Metadata = { title: "Church Calendar Plans" };
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekName = (week: number) => ({ "-1": "last", "1": "first", "2": "second", "3": "third", "4": "fourth" })[String(week)] ?? String(week);
-type Plan = { id: string; cycle: string; ministry: string; status: string; revision: number; submitted_at: string;
+type Plan = { id: string; cycle: string; ministry: string; imported?: boolean; status: string; revision: number; submitted_at: string;
   message: string | null; events: { id: string; event_id: string; reference: string; title: string; start_date: string; end_date: string; start_time: string | null; end_time: string | null; all_day: boolean;
     timezone: string; schedule_kind: string; frequency: string | null; description: string | null; public_description: string | null;
     interval_count: number | null; weekdays: number[] | null; weekday: number | null; month_ordinals: number[] | null;
@@ -51,7 +51,7 @@ export default async function CalendarSubmissions({ searchParams }: { searchPara
     {!error && !plans.length ? <p>No submitted plans yet.</p> : null}
     <ol className="space-y-4">{plans.map(plan => <li key={plan.id} className="space-y-3 rounded-xl border bg-card p-5">
       <h2 className="text-lg font-semibold">{plan.ministry} · {plan.cycle}</h2>
-      <p>Submission {plan.revision} · {plan.status.replaceAll("_", " ")}</p>
+      <p>{plan.imported ? "Spreadsheet import · " : ""}Submission {plan.revision} · {plan.status.replaceAll("_", " ")}</p>
       {plan.message ? <p className="whitespace-pre-wrap">{plan.message}</p> : null}
       {plan.events.length ? <ul className="space-y-2">{plan.events.map(event => { const commitment=activeCommitments.find(c => c.event_id===event.event_id); const latest=latestCommitments.find(c => c.event_id===event.event_id); return <li key={event.reference}>
         <details className="rounded border p-3"><summary>{event.title} · {event.reference}</summary>
@@ -86,7 +86,8 @@ export default async function CalendarSubmissions({ searchParams }: { searchPara
           </div>
         </details>
       </li>; })}</ul> : <p>No events were submitted.</p>}
-      {plan.status === "submitted" ? <details><summary>Request changes</summary><form action={requestCalendarChanges} className="mt-3 space-y-3">
+      {plan.imported ? <p className="text-sm text-muted-foreground">To revise this event, import it again with the same Event ID.</p> : null}
+      {!plan.imported && plan.status === "submitted" ? <details><summary>Request changes</summary><form action={requestCalendarChanges} className="mt-3 space-y-3">
         <input type="hidden" name="plan" value={plan.id} />
         <label className="block">What needs to change? <textarea name="reason" required maxLength={2000} className="block w-full rounded border border-input bg-background p-2" /></label>
         <Button type="submit">Request changes</Button>

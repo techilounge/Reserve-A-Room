@@ -24,6 +24,11 @@ Production: https://reservearoom.stonehillchurch.org
   Due reminders use the branded email outbox; Super Admins can queue them manually.
   Earlier submitted plans can be copied as drafts with new dates explicitly reviewed
   by a planner.
+- Staff can select **Import events** in the Church Calendar to download an
+  Excel-compatible CSV for an open planning cycle or one under review. The
+  preview flags duplicates, room conflicts and invalid rows. Confirmation adds
+  the ready rows as proposals for staff approval and shows a row-by-row result.
+  Reuse the same Event ID and ministry to revise an imported event.
 - The public Church Calendar at `/calendar` opens in a **Month** grid and offers
   a chronological **List** of approved public events. Select a date in Month view to see
   that day’s events. External subscriptions are off for the initial

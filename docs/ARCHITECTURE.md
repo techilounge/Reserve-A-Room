@@ -53,6 +53,22 @@ occupied date and links each date to an event list below it. Both views keep the
 selected date when opening and returning from event details. For months with
 more than 500 results, the calendar directs visitors to the paginated List view.
 
+### Staff spreadsheet import
+
+Both staff roles can download a UTF-8 CSV template and import one planning
+cycle and year per file. An upload checks at most 100 rows. The database
+stores an actor-bound preview for 30 minutes and rechecks it under the calendar
+approval lock before confirming. Confirmation records an idempotent receipt
+and an audit entry. The preview checks duplicate identities and titles,
+room demand, booking rules, and ministry or church-wide overlaps.
+
+Each imported Event ID is unique within its cycle. Import writes an immutable,
+staff-attributed submission to that event's own plan. Planner invitations and
+progress exclude those plans. Re-importing the ID can propose a future update
+without replacing the current approved event. Native approval confirms room
+holds and public visibility. It uses the approving staff member's email for
+an imported room hold. The import itself does not reserve rooms or send notices.
+
 External subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
 setting. Both feed routes, the subscription dialog, and its Help Center guide
 are unavailable when the setting is absent or disabled. The public event pages

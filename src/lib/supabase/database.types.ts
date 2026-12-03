@@ -712,7 +712,7 @@ export type Database = {
           id: string;
           event_id: string;
           plan_revision: number;
-          submitted_by_grant: string;
+          submitted_by_grant: string | null;
           submitted_at: string;
           title: string;
           description: string | null;
@@ -746,12 +746,13 @@ export type Database = {
           day_of_month: number | null;
           month_of_year: number | null;
           all_day: boolean;
+          submitted_by_staff: string | null;
         };
         Insert: {
           id?: string;
           event_id: string;
           plan_revision: number;
-          submitted_by_grant: string;
+          submitted_by_grant?: string | null;
           submitted_at?: string;
           title: string;
           description?: string | null;
@@ -785,12 +786,13 @@ export type Database = {
           day_of_month?: number | null;
           month_of_year?: number | null;
           all_day?: boolean;
+          submitted_by_staff?: string | null;
         };
         Update: {
           id?: string;
           event_id?: string;
           plan_revision?: number;
-          submitted_by_grant?: string;
+          submitted_by_grant?: string | null;
           submitted_at?: string;
           title?: string;
           description?: string | null;
@@ -824,6 +826,7 @@ export type Database = {
           day_of_month?: number | null;
           month_of_year?: number | null;
           all_day?: boolean;
+          submitted_by_staff?: string | null;
         };
         Relationships: [
           {
@@ -838,6 +841,13 @@ export type Database = {
             columns: ["submitted_by_grant"];
             isOneToOne: false;
             referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_event_submissions_submitted_by_staff_fkey";
+            columns: ["submitted_by_staff"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1180,23 +1190,26 @@ export type Database = {
         Row: {
           plan_id: string;
           revision: number;
-          submitted_by_grant: string;
+          submitted_by_grant: string | null;
           submitted_at: string;
           message: string | null;
+          submitted_by_staff: string | null;
         };
         Insert: {
           plan_id: string;
           revision: number;
-          submitted_by_grant: string;
+          submitted_by_grant?: string | null;
           submitted_at?: string;
           message?: string | null;
+          submitted_by_staff?: string | null;
         };
         Update: {
           plan_id?: string;
           revision?: number;
-          submitted_by_grant?: string;
+          submitted_by_grant?: string | null;
           submitted_at?: string;
           message?: string | null;
+          submitted_by_staff?: string | null;
         };
         Relationships: [
           {
@@ -1211,6 +1224,13 @@ export type Database = {
             columns: ["submitted_by_grant"];
             isOneToOne: false;
             referencedRelation: "calendar_plan_access";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "calendar_plan_submissions_submitted_by_staff_fkey";
+            columns: ["submitted_by_staff"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1756,6 +1776,7 @@ export type Database = {
           requester_message: string | null;
           changes_requested_reason: string | null;
           resource_submission_floor: number;
+          import_key: string | null;
         };
         Insert: {
           id?: string;
@@ -1772,6 +1793,7 @@ export type Database = {
           requester_message?: string | null;
           changes_requested_reason?: string | null;
           resource_submission_floor?: number;
+          import_key?: string | null;
         };
         Update: {
           id?: string;
@@ -1788,6 +1810,7 @@ export type Database = {
           requester_message?: string | null;
           changes_requested_reason?: string | null;
           resource_submission_floor?: number;
+          import_key?: string | null;
         };
         Relationships: [
           {
@@ -2681,6 +2704,18 @@ export type Database = {
       calendar_end_planner_session: {
         Args: { p_plan_id: string; p_session_hash: string };
         Returns: undefined;
+      };
+      calendar_import_confirm: {
+        Args: { p_batch_id: string };
+        Returns: Json;
+      };
+      calendar_import_options: {
+        Args: never;
+        Returns: Json;
+      };
+      calendar_import_preview: {
+        Args: { p_cycle_id: string; p_year: number; p_rows: Json };
+        Returns: Json;
       };
       calendar_invitation_context: {
         Args: { p_email_id: string };
