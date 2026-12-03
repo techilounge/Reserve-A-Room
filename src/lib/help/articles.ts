@@ -60,7 +60,7 @@ export const helpArticles: readonly HelpArticle[] = [
     steps: [
       { title: "Contact your ministry planner", text: "Share the event name, date, time, location, and any room or equipment you need. The church office can help identify the right planner." },
       { title: "Have the planner submit the event", text: "An invited planner adds the event to the ministry’s Reserve-A-Room plan and selects Public if approved for events everyone can see." },
-      { title: "Wait for the church office to review it", text: "Check the Church Calendar after the office confirms approval.", screenshot: "church-events" },
+      { title: "Wait for the church office to review it", text: "Check the Church Calendar after the office confirms approval. It opens in Month view. Select a date to see that day’s events or choose List to browse the month in order.", screenshot: "church-events" },
     ],
     result: "Approved public events appear on the Church Calendar.",
     help: "An event you save on your personal Google calendar stays on that calendar. A room reservation by itself also doesn’t publish a church event.",

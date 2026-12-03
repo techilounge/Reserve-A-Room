@@ -2,7 +2,7 @@ import { ChevronRight, Clock, MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { addDaysToLocalDate, formatInstant, formatLongDate, localDateToUtcMidnight, timeZoneAbbreviation } from "@/lib/datetime";
-import { publicEventPath, type PublicCalendarEvent } from "@/lib/public-calendar/types";
+import type { PublicCalendarEvent } from "@/lib/public-calendar/types";
 
 const shortMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
@@ -43,14 +43,14 @@ function EventDetails({ event, showLocationLabel = false }: { event: PublicCalen
   );
 }
 
-export function PublicEventCard({ event }: { event: PublicCalendarEvent }) {
+export function PublicEventCard({ event, href }: { event: PublicCalendarEvent; href: string }) {
   const titleId = `event-${event.uid}`;
   const month = shortMonth.format(localDateToUtcMidnight(event.local_start_date));
 
   return (
     <li>
       <Link
-        href={publicEventPath(event.uid)}
+        href={href}
         aria-labelledby={titleId}
         className="group flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-accent/35 sm:gap-4 sm:p-4"
       >
