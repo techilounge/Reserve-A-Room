@@ -270,12 +270,31 @@ Verification completed for that fix before commit:
   The shared toast component styles short-lived feedback across the app.
   Help Center instructions use the new navigation. No database migration is
   needed for these changes. Typecheck, lint, 260 unit tests, and 18 focused
-  Chromium tests against an isolated production build passed. The review branch
-  deploys to Vercel Preview. Production remains on the December 1 release.
+  Chromium tests against an isolated production build passed before preview.
 - The owner authorized merging the planner workflow after the invitation toast
   correction. Calendar Setup gives the existing email worker a brief window to
   confirm sending and continues the same attempt if it takes longer. The toast
   reflects the observed result. The existing retry job backs up delivery.
+- **Planner workflow release — 2026-12-02 Central:** PR #2 merged to `main`
+  as `cc0c3f7` after typecheck, lint, unit tests, database tests, and all 125
+  browser tests passed on `a6832e6`. Vercel reported Production ready. The
+  live calendar and reservation pages returned 200. Both subscription feed
+  routes returned 404. There was no database migration.
+- **Google Calendar subscription verification — 2026-12-02 Central:** The same
+  anonymous QA feed and existing Google subscription showed the December 6
+  fictional event once at 1–2 PM Central instead of noon–1 PM. Google removed
+  the December 7 fictional event after the feed marked it cancelled. Both
+  originals had been visible in this subscription before Google refreshed it.
+  The refresh had not completed at the earlier check about 48 minutes after
+  publication. The exact refresh time is unknown. Production still serves the
+  public calendar with both feed routes disabled. A separate release decision
+  is needed to enable subscriptions.
+- **Public Calendar Month view:** The public Church Calendar offers List and
+  Month views. Switching layouts, navigating months, and returning from a Month
+  event detail preserve the selected date and view. Multi-day events appear on
+  each occupied date. The same allowlisted public data source serves both views.
+  No database migration is needed. Typecheck, lint, 267 unit tests, and nine
+  focused Chromium tests passed. Review on `codex/public-calendar-month-view`.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

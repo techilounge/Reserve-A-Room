@@ -129,9 +129,9 @@ planner’s transition from waiting to agreement without requesting a new link a
 The owner approved launching the Church Calendar and Planning Form with external
 subscriptions disabled. Keep `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED` unset or
 false in Production. Verify `/calendar` works, **Add to my calendar** and its guide
-are absent, and both public feed endpoints return 404. Verify the Google Calendar
-update and cancellation on the existing isolated subscription before enabling
-the feeds in a later rollout. No schema change is required for the split launch.
+are absent, and both public feed endpoints return 404. The isolated Google
+Calendar subscription test passed on December 2, 2026. Enabling the feeds is a
+separate rollout. No schema change is required for the split launch.
 
 **Live split launch — 2026-12-01 Central:** GitHub merged PR #1 as `df5153b`.
 Vercel deployed the merge to the live domain. The public calendar, reservation
@@ -149,8 +149,8 @@ controls public descriptions and contact details. Calendar Setup offers Manage
 cycles, Create a cycle, and Resources. Select one cycle and search its ministry
 list. Invitation actions return to the selected ministry. Shared notifications
 use semantic colors and dismiss automatically. The Help Center follows the
-updated steps. Review the follow-up on the `codex/planner-workflow` Vercel Preview.
-It requires no migration and is pending production release.
+updated steps. The follow-up was reviewed on the `codex/planner-workflow`
+Vercel Preview. It required no migration.
 Typecheck, lint, 260 unit tests, and all 18 focused Chromium tests passed on
 the updated workflows using the isolated production-mode build.
 
@@ -158,6 +158,26 @@ The owner approved merging the follow-up after correcting invitation feedback.
 Calendar Setup shows **Invitation resent** once the provider accepts a
 replacement. A failed send shows a warning. If sending takes longer, the page
 confirms that the link was replaced and points staff to the email status.
+
+**Live planner workflow release — 2026-12-02 Central:** PR #2 merged as
+`cc0c3f7` after all GitHub checks passed, including 125 browser tests.
+Vercel reported a successful production deployment. Live smoke checks returned
+200 for the public calendar and reservations and 404 for both subscription feeds.
+
+**Google Calendar verification — 2026-12-02 Central:** The anonymous QA feed
+kept both original event identifiers, raised their sequences from 0 to 1,
+updated the December 6 event time, and marked the December 7 event cancelled.
+Both original events had appeared in Google Calendar. On the same subscription,
+Google showed the December 6 event once at 1–2 PM Central instead of noon–1 PM.
+The December 7 event was absent. An earlier check about 48 minutes after the feed
+update still showed both original entries. The exact refresh time is unknown.
+The live public calendar returned 200 and both subscription feeds returned 404.
+
+**Public Calendar Month view:** The public calendar now has List and Month
+options. List remains the default. Month shows multi-day events across all of
+their dates and lets visitors select a date for its events. The selected month
+and view stay in the address, including the return from an event’s details.
+No database migration is needed.
 
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve

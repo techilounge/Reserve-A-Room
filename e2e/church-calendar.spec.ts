@@ -17,6 +17,25 @@ test("visitors can browse an empty month and copy a calendar subscription URL", 
   await page.getByRole("link", { name: "Previous month" }).click();
   await expect(page.getByRole("heading", { name: "November 2035" })).toBeVisible();
 
+  const views = page.getByRole("navigation", { name: "Calendar view" });
+  await views.getByRole("link", { name: "Month", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(views.getByRole("link", { name: "Month", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("table", { name: "November 2035 month view" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole("link", { name: "Next month" }).click();
+  await expect(page.getByRole("table", { name: "December 2035 month view" })).toBeVisible();
+  await page.getByRole("link", { name: "Previous month" }).click();
+  await views.getByRole("link", { name: "List", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "November 2035" })).toBeVisible();
+
   const trigger = page.getByRole("button", { name: "Add to my calendar" });
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -269,6 +288,19 @@ test("staff can approve, revise and cancel calendar commitments", async ({ brows
     await expect(publicPage.getByText("Location: Online")).toBeVisible();
     await publicPage.getByRole("link", { name: "Back to Church Calendar" }).click();
     await expect(publicPage.getByRole("link", { name: "Roomless browser event" })).toBeVisible();
+    await publicPage.setViewportSize({ width: 320, height: 740 });
+    await publicPage.getByRole("link", { name: "Month", exact: true }).click();
+    const monthGrid = publicPage.getByRole("table", { name: /month view/ });
+    await monthGrid.getByRole("link", { name: /, 1 event$/ }).click();
+    const dayEvents = publicPage.locator("#calendar-day");
+    await expect(dayEvents.getByRole("link", { name: "Roomless browser event" })).toContainText("2:00 PM – 3:00 PM");
+    await dayEvents.getByRole("link", { name: "Roomless browser event" }).click();
+    await expect(publicPage.getByRole("heading", { name: "Roomless browser event" })).toBeVisible();
+    await publicPage.getByRole("link", { name: "Back to Church Calendar" }).click();
+    await expect(monthGrid).toBeVisible();
+    await expect(dayEvents.getByRole("link", { name: "Roomless browser event" })).toBeVisible();
+    await publicPage.setViewportSize({ width: 1280, height: 900 });
+    await expect(monthGrid.getByRole("link", { name: /2:00 PM.*Roomless browser event/ })).toBeVisible();
     const roomlessApproved=page.getByRole("listitem").filter({hasText:"Roomless browser event"}).first();
     await roomlessApproved.getByRole("button",{name:"Cancel event"}).click();
     await page.getByRole("alertdialog").getByLabel("Cancellation reason").fill("Public event cancelled");

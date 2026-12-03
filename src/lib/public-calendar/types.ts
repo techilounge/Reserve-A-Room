@@ -14,7 +14,15 @@ export const publicCalendarSyncPayload = z.object({version:z.literal(1),timezone
 export type PublicCalendarEvent = z.infer<typeof publicCalendarEvent>;
 export type PublicCalendarCancellation = z.infer<typeof publicCalendarCancellation>;
 export type PublicCalendarPayload = z.infer<typeof publicCalendarPayload>;
+export type PublicCalendarView = "list" | "month";
 
 export function publicEventPath(uid:string):string {
   return `/calendar/${uid.slice(0,36)}/${uid.slice(37,73)}`;
+}
+
+export function publicCalendarHref(date: string, view: PublicCalendarView, offset = 0) {
+  const params = new URLSearchParams({ date });
+  if (view === "month") params.set("view", view);
+  if (offset > 0) params.set("offset", String(offset));
+  return `/calendar?${params}`;
 }

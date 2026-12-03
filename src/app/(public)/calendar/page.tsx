@@ -1,8 +1,9 @@
-import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
+import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, CircleAlert, List } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CalendarSubscription } from "@/components/calendar/calendar-subscription";
+import { PublicCalendarMonth } from "@/components/calendar/public-calendar-month";
 import { PublicEventCard } from "@/components/calendar/public-event";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
@@ -11,6 +12,7 @@ import { getAppUrl } from "@/lib/app-url";
 import { addDaysToLocalDate, addMonthsToLocalDate, isLocalDate, localDateToUtcMidnight, todayInZone } from "@/lib/datetime";
 import { arePublicCalendarSubscriptionsEnabled } from "@/lib/env/server";
 import { readPublicCalendar, readPublicTimezone } from "@/lib/public-calendar/data";
+import { publicCalendarHref, type PublicCalendarView } from "@/lib/public-calendar/types";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +22,8 @@ export const metadata: Metadata = {
 };
 
 const PAGE_SIZE = 100;
+const MONTH_LIMIT = 500;
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-
-function calendarHref(date: string, offset = 0) {
-  return `/calendar?date=${date}${offset > 0 ? `&offset=${offset}` : ""}`;
-}
 
 function CalendarUnavailable({ retryHref }: { retryHref: string }) {
   return (
@@ -42,6 +41,8 @@ function CalendarUnavailable({ retryHref }: { retryHref: string }) {
 
 export default async function PublicCalendar({ searchParams }: PageProps<"/calendar">) {
   const query = await searchParams;
+  const view: PublicCalendarView = query.view === "month" ? "month" : "list";
+  const date = typeof query.date === "string" && isLocalDate(query.date) ? query.date : undefined;
   const timezone = await readPublicTimezone().catch(() => null);
   const header = (
     <PageHeader
@@ -65,20 +66,20 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
     return (
       <div className="page-container space-y-6 py-8 sm:py-12">
         {header}
-        <CalendarUnavailable retryHref="/calendar" />
+        <CalendarUnavailable retryHref={date ? publicCalendarHref(date, view) : view === "month" ? "/calendar?view=month" : "/calendar"} />
       </div>
     );
   }
 
   const today = todayInZone(timezone);
-  const selected = typeof query.date === "string" && isLocalDate(query.date) ? query.date : today;
+  const selected = date ?? today;
   const from = `${selected.slice(0, 7)}-01`;
   const nextMonth = addMonthsToLocalDate(from, 1);
   const to = addDaysToLocalDate(nextMonth, -1);
-  const offset = typeof query.offset === "string" && /^\d+$/.test(query.offset) && Number(query.offset) <= 100000
+  const offset = view === "list" && typeof query.offset === "string" && /^\d+$/.test(query.offset) && Number(query.offset) <= 100000
     ? Number(query.offset)
     : 0;
-  const result = await readPublicCalendar(from, to, PAGE_SIZE, offset).catch(() => null);
+  const result = await readPublicCalendar(from, to, view === "month" ? MONTH_LIMIT : PAGE_SIZE, offset).catch(() => null);
   const monthTitle = monthFormat.format(localDateToUtcMidnight(from));
 
   return (
@@ -91,25 +92,51 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
             <CalendarDays aria-hidden className="size-5 shrink-0 text-muted-foreground" />
             {monthTitle}
           </h2>
-          <nav aria-label="Calendar months" className="flex items-center gap-2">
-            <Button asChild variant="ghost">
-              <Link href={calendarHref(today)}>Today</Link>
-            </Button>
-            <Button asChild variant="outline" size="icon-lg">
-              <Link href={calendarHref(addMonthsToLocalDate(from, -1))} aria-label="Previous month">
-                <ChevronLeft aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="icon-lg">
-              <Link href={calendarHref(nextMonth)} aria-label="Next month">
-                <ChevronRight aria-hidden />
-              </Link>
-            </Button>
-          </nav>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <nav aria-label="Calendar view" className="flex items-center gap-1 rounded-lg border bg-muted/50 p-0.5">
+              <Button asChild size="sm" variant={view === "list" ? "default" : "ghost"} className="min-h-9">
+                <Link href={publicCalendarHref(selected, "list")} aria-current={view === "list" ? "page" : undefined}>
+                  <List aria-hidden /> List
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant={view === "month" ? "default" : "ghost"} className="min-h-9">
+                <Link href={publicCalendarHref(selected, "month")} aria-current={view === "month" ? "page" : undefined}>
+                  <CalendarDays aria-hidden /> Month
+                </Link>
+              </Button>
+            </nav>
+            <nav aria-label="Calendar months" className="flex items-center gap-2">
+              <Button asChild variant="ghost">
+                <Link href={publicCalendarHref(today, view)}>Today</Link>
+              </Button>
+              <Button asChild variant="outline" size="icon-lg">
+                <Link href={publicCalendarHref(addMonthsToLocalDate(from, -1), view)} aria-label="Previous month">
+                  <ChevronLeft aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="icon-lg">
+                <Link href={publicCalendarHref(nextMonth, view)} aria-label="Next month">
+                  <ChevronRight aria-hidden />
+                </Link>
+              </Button>
+            </nav>
+          </div>
         </div>
 
         {result === null ? (
-          <CalendarUnavailable retryHref={calendarHref(from, offset)} />
+          <CalendarUnavailable retryHref={publicCalendarHref(selected, view, offset)} />
+        ) : view === "month" ? (
+          result.has_more ? (
+            <EmptyState
+              icon={CalendarDays}
+              title="Too many events for the Month view"
+              action={<Button variant="outline" asChild><Link href={publicCalendarHref(selected, "list")}>Open List view</Link></Button>}
+            >
+              Use List view to browse all events this month.
+            </EmptyState>
+          ) : (
+            <PublicCalendarMonth from={from} to={to} selected={selected} today={today} timezone={timezone} title={monthTitle} events={result.events} />
+          )
         ) : result.events.length ? (
           <ul aria-label={`Events in ${monthTitle}`} className="space-y-3">
             {result.events.map((event) => <PublicEventCard key={event.uid} event={event} />)}
@@ -121,25 +148,25 @@ export default async function PublicCalendar({ searchParams }: PageProps<"/calen
             action={
               <Button variant="outline" asChild>
                 {offset > 0 ? (
-                  <Link href={calendarHref(from)}>Back to first page</Link>
+                  <Link href={publicCalendarHref(from, view)}>Back to first page</Link>
                 ) : (
-                  <Link href={calendarHref(nextMonth)}>Browse next month <ChevronRight aria-hidden /></Link>
+                  <Link href={publicCalendarHref(nextMonth, view)}>Browse next month <ChevronRight aria-hidden /></Link>
                 )}
               </Button>
             }
           />
         )}
 
-        {result && (offset > 0 || result.has_more) ? (
+        {view === "list" && result && (offset > 0 || result.has_more) ? (
           <nav aria-label="Calendar event pages" className="flex flex-wrap gap-2">
             {offset > 0 ? (
               <Button variant="outline" asChild>
-                <Link href={calendarHref(from, Math.max(0, offset - PAGE_SIZE))}>Previous events</Link>
+                <Link href={publicCalendarHref(from, view, Math.max(0, offset - PAGE_SIZE))}>Previous events</Link>
               </Button>
             ) : null}
             {result.has_more ? (
               <Button variant="outline" asChild>
-                <Link href={calendarHref(from, offset + PAGE_SIZE)}>More events</Link>
+                <Link href={publicCalendarHref(from, view, offset + PAGE_SIZE)}>More events</Link>
               </Button>
             ) : null}
           </nav>

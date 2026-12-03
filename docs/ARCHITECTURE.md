@@ -47,8 +47,14 @@ republication supersedes it with a higher sequence. Existing currently public ap
 are seeded when the migration runs; earlier unknown public history is not reconstructed.
 No hosted migration, production rollout or WordPress integration is implied.
 
-The public agenda uses URL-based month navigation and paginated results. External
-subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
+The public calendar defaults to its paginated List view. The shareable
+`view=month` option uses the same public read model with a bounded month result.
+It shows multi-day events on every occupied date and keeps the selected date
+when opening and returning from event details. The month grid links each date
+to an event list below it. Months with more than 500 results use the paginated
+List view.
+
+External subscriptions require the server-only `PUBLIC_CALENDAR_SUBSCRIPTIONS_ENABLED=true`
 setting. Both feed routes, the subscription dialog, and its Help Center guide
 are unavailable when the setting is absent or disabled. The public event pages
 and planning workflow remain available independently. When enabled, the
