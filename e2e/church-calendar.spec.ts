@@ -25,6 +25,7 @@ test("visitors can browse an empty month and copy a calendar subscription URL", 
   await page.getByRole("link", { name: "Next month" }).click();
   await expect(page.getByRole("table", { name: "December 2035 month view" })).toBeVisible();
   await page.getByRole("link", { name: "Previous month" }).click();
+  await expect(page.getByRole("table", { name: "November 2035 month view" })).toBeVisible();
   const listView = views.getByRole("link", { name: "List", exact: true });
   await listView.focus();
   await page.keyboard.press("Enter");
