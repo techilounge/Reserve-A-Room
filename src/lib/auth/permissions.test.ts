@@ -19,6 +19,7 @@ const MATRIX: [Permission, boolean, boolean, boolean][] = [
   ["reservations.edit", false, true, true],
   ["reservations.cancel", false, true, true],
   ["calendar.view", false, true, true],
+  ["calendar.import", false, true, true],
   ["notifications.receive", false, true, true],
   ["rooms.manage", false, false, true],
   ["ministries.manage", false, false, true],

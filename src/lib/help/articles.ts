@@ -4,6 +4,20 @@ import type { HelpArticle } from "./types";
 
 export const helpArticles: readonly HelpArticle[] = [
   {
+    id: "import-church-calendar", audience: "staff", topic: "calendar",
+    title: "Import Church Calendar events from a spreadsheet",
+    summary: "Download the template, check it for problems, and add events for a planning year.",
+    keywords: ["bulk upload", "CSV", "Excel", "annual calendar", "duplicate", "event ID", "template"],
+    steps: [
+      { title: "Choose a cycle and year", text: "In the staff Church Calendar, select Import events. Choose an open planning cycle or one under review, then choose its year and download the CSV template." },
+      { title: "Fill out the template", text: "Open the file in Excel. Add one event per row. Use the exact ministry and room names shown on the import page. Use one Event ID per event and keep it for future updates." },
+      { title: "Preview your file", text: "Save the spreadsheet as CSV UTF-8. Upload it and select Preview import. Check dates, visibility, duplicate events, room conflicts, and rows that need a correction." },
+      { title: "Import and review", text: "Confirm the ready rows and check the Created, Updated, Skipped, and Failed counts. Open Calendar Plans to approve the events and confirm room requests." },
+    ],
+    result: "Imported events appear as proposals on the staff Church Calendar. Events marked Public appear on the public calendar after approval.",
+    action: { label: "Import events", href: "/admin/church-calendar/import" },
+  },
+  {
     id: "reserve-a-room", audience: "visitor", topic: "rooms",
     title: "Reserve a room", summary: "Find a room, choose a time, and send your reservation.",
     keywords: ["book a room", "availability", "one-time", "confirmation"],

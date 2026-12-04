@@ -37,6 +37,7 @@ export const PERMISSIONS = {
   "reservations.cancel": STAFF,
   "reservations.createApproved": STAFF,
   "calendar.view": STAFF,
+  "calendar.import": STAFF,
   "notifications.receive": STAFF,
   "emails.retry": STAFF,
 

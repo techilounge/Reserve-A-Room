@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { hasPermission } from "@/lib/auth/guards";
+import { CALENDAR_IMPORT_PATH } from "@/lib/calendar-import/types";
 import { datesBetween, dayOfWeek, shiftAnchor, viewRange } from "@/lib/calendar";
 import { addDaysToLocalDate, addMonthsToLocalDate, formatLongDate, formatTime, isLocalDate, toLocalParts, todayInZone, type LocalDate } from "@/lib/datetime";
 import { loadCatalog } from "@/lib/data/catalog";
@@ -48,6 +49,7 @@ function EntryLink({ entry, compact = false }: { entry: Entry; compact?: boolean
 export default async function ChurchCalendarPage({ searchParams }: PageProps<"/admin/church-calendar">) {
   if (!(await hasPermission("calendar.view"))) return null;
   const canManage = await hasPermission("churchCalendar.manage");
+  const canImport = await hasPermission("calendar.import");
   const raw = await searchParams;
   const str = (key: string) => typeof raw[key] === "string" ? raw[key] as string : "";
   const view: View = VIEWS.includes(str("view") as View) ? str("view") as View : "month";
@@ -105,6 +107,7 @@ export default async function ChurchCalendarPage({ searchParams }: PageProps<"/a
   return <div className="space-y-6">
     <PageHeader title="Church Calendar" description="View approved events, proposals and room reservations in the church time zone." />
     <div className="flex flex-wrap gap-2">
+      {canImport ? <Button asChild size="sm"><Link href={CALENDAR_IMPORT_PATH}><FileSpreadsheet aria-hidden /> Import events</Link></Button> : null}
       {canManage ? <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/setup">Manage calendar setup</Link></Button> : null}
       <Button asChild variant="outline" size="sm"><Link href="/admin/church-calendar/publication">Website calendar check</Link></Button>
     </div>

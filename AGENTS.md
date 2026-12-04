@@ -296,6 +296,21 @@ Verification completed for that fix before commit:
   No database migration is needed. Typecheck, lint, 267 unit tests, and nine
   focused Chromium tests passed for the preview. The owner approved merging
   after making Month the default on December 2, 2026 Central Time.
+- **Staff Church Calendar CSV import:** The review branch
+  `codex/church-calendar-import` adds the Excel-compatible template and
+  staff-only upload, validation, conflict preview, and confirmation receipt.
+  The append-only migration `20261202190000_church_calendar_import.sql` keeps
+  import batches private, creates immutable staff submissions and leaves
+  publication and room approval to the existing Church Calendar workflow.
+  Local verification covered 271 unit tests, 222 database tests and 10 focused
+  Chromium tests against an isolated build. A synthetic 100-event import
+  completed successfully in the local database. Hosted migration and release
+  remain pending.
+- The hosted import preview depends on that same migration. When it is
+  missing, the import page identifies the required database update. Manual QA
+  can use the loopback-only E2E mock and a fictional 2027 cycle instead. The
+  room-conflict test derives both the CSV date and the booking date in church
+  time, including when CI and the church are on different calendar dates.
 - Read-only discovery is recorded in `docs/CHURCH_CALENDAR_WORDPRESS_DISCOVERY.md`.
   The `/events/` archive uses The Events Calendar; `/our-events/` embeds an Elementor
   calendar with an unverified source. Their November results differ, and a recurring

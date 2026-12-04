@@ -89,15 +89,19 @@ export default async function ChurchCalendarPage({ searchParams }: { searchParam
   if (!(await hasPermission("churchCalendar.manage"))) return null;
   const query = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const [cyclesResult, plansResult, grantsResult, resourcesResult, ministriesResult, deliveriesResult, settingsResult] = await Promise.all([
+  const [cyclesResult, filteredPlans, grantsResult, resourcesResult, ministriesResult, deliveriesResult, settingsResult] = await Promise.all([
     supabase.from("calendar_cycles").select("*").order("created_at", { ascending: false }),
-    supabase.from("ministry_calendar_plans").select("*").order("created_at"),
+    supabase.from("ministry_calendar_plans").select("*").is("import_key", null).order("created_at"),
     supabase.from("calendar_plan_access").select("id, plan_id, contact_name, contact_email, contact_phone, label, version, expires_at, revoked_at, created_at"),
     supabase.from("calendar_resources").select("*").order("name"),
     supabase.rpc("admin_list_ministries"),
     supabase.rpc("calendar_invitation_delivery_status"),
     supabase.rpc("get_admin_settings"),
   ]);
+  // A rolling deployment may still be connected to the pre-import database.
+  const plansResult = filteredPlans.error?.code === "42703"
+    ? await supabase.from("ministry_calendar_plans").select("*").order("created_at")
+    : filteredPlans;
   if (cyclesResult.error || plansResult.error || grantsResult.error || resourcesResult.error || ministriesResult.error || deliveriesResult.error || settingsResult.error || !settingsResult.data?.timezone) {
     return <div className="space-y-4"><PageHeader title="Calendar Setup" />
       <p role="alert">We couldn’t load calendar settings. Try again in a few minutes, or contact the site administrator if the problem continues.</p></div>;

@@ -180,6 +180,16 @@ and view stay in the address, including the return from an event’s details.
 No database migration is needed. The owner approved merging after making Month
 the default on December 2, 2026 Central Time.
 
+**Staff calendar import:** Admins and Super Admins select a planning cycle and
+year in `/admin/church-calendar/import`, download the CSV template, review the
+file, and confirm the ready rows. The database records stable Event IDs and
+staff-attributed submission revisions, so retries and re-uploads avoid
+duplicates. Approved events retain their current publication until staff
+approve an imported revision. A 30-minute preview is rechecked before saving,
+and the receipt includes created, updated, skipped, and failed counts.
+Apply `20261202190000_church_calendar_import.sql` to the target database before
+enabling the import on a hosted deployment.
+
 After release approval, configure a distinct production `CALENDAR_PLAN_LINK_SECRET`
 in Vercel and deploy the reviewed build. Verify `/privacy` and `/terms` visibly serve
 the approved planner wording and effective date. Then enable the planner policy in

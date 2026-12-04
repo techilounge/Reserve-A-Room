@@ -296,7 +296,8 @@ const server = http.createServer(async (req, res) => {
     }
     const calendarTable = url.pathname.match(/^\/rest\/v1\/(calendar_cycles|ministry_calendar_plans|calendar_resources)$/);
     if (req.method === "GET" && calendarTable) {
-      return send(200, await jsonAs(req, `select coalesce(jsonb_agg(to_jsonb(t)), '[]') as j from public.${calendarTable[1]} t`));
+      const filter = calendarTable[1] === "ministry_calendar_plans" && url.searchParams.get("import_key") === "is.null" ? "where import_key is null" : "";
+      return send(200, await jsonAs(req, `select coalesce(jsonb_agg(to_jsonb(t)), '[]') as j from public.${calendarTable[1]} t ${filter}`));
     }
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/);
     if (req.method === "POST" && rpc) {
@@ -314,7 +315,7 @@ const server = http.createServer(async (req, res) => {
       // PostgREST accepts bytea as "\x…" hex text; PGlite wants bytes.
       const values = names.map((n) => {
         const v = args[n];
-        if ((n === "p_occurrences" || n === "p_exceptions") && Array.isArray(v)) return JSON.stringify(v);
+        if (["p_occurrences", "p_exceptions", "p_rows"].includes(n) && Array.isArray(v)) return JSON.stringify(v);
         if (Array.isArray(v)) return `{${v.map((x) => `"${String(x).replace(/"/g, '\\"')}"`).join(",")}}`;
         return typeof v === "string" && /^\\x[0-9a-f]*$/i.test(v) ? Buffer.from(v.slice(2), "hex") : v;
       });
