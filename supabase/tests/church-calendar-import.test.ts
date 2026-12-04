@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asRole, createRoom, createStaff, createTestDb, insertReservation, localTime } from "./support/db";
+import { asRole, CHURCH_TZ, createRoom, createStaff, createTestDb, insertReservation, localTime } from "./support/db";
 
 type CsvRow = Record<string, string | number>;
 type Preview = { id: string; rows: { row: number; decision: string; message: string }[] };
@@ -21,7 +21,9 @@ beforeAll(async () => {
   db = await createTestDb();
   owner = await createStaff(db, "super_admin");
   admin = await createStaff(db, "admin");
-  ({ rows: [{ day }] } = await db.query<{ day: string }>("select (current_date + 12)::text as day"));
+  ({ rows: [{ day }] } = await db.query<{ day: string }>(
+    "select ((now() at time zone $1)::date + 12)::text as day", [CHURCH_TZ],
+  ));
   year = Number(day.slice(0, 4));
   ({ rows: [{ id: cycle }] } = await asRole(db, "authenticated", tx => tx.query<{ id: string }>(
     "select public.save_calendar_cycle(null, 'Annual spreadsheet test', current_date, current_date + 365, now() - interval '1 day', now() + interval '30 days', '') as id",
